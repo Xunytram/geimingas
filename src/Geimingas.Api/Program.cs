@@ -5,6 +5,7 @@ using Geimingas.Api.Data.Entities;
 using Geimingas.Api.Features.Auth;
 using Geimingas.Api.Features.Games;
 using Geimingas.Api.Features.Genres;
+using Geimingas.Api.Features.Reviews;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -94,6 +95,7 @@ var api = app.MapGroup("/api");
 api.MapAuthEndpoints();
 api.MapGenreEndpoints();
 api.MapGameEndpoints();
+api.MapReviewEndpoints();
 
 // Unknown /api routes must return a JSON 404, not the Blazor index.html below.
 api.MapFallback(() => Results.Problem(statusCode: StatusCodes.Status404NotFound))

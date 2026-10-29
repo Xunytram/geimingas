@@ -50,8 +50,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         model.Entity<Review>(e =>
         {
-            e.Property(r => r.Title).HasMaxLength(200);
-            e.Property(r => r.Body).HasMaxLength(4000);
+            e.Property(r => r.Title).HasMaxLength(Review.TitleMaxLength);
+            e.Property(r => r.Body).HasMaxLength(Review.BodyMaxLength);
             e.ToTable(t => t.HasCheckConstraint(
                 "CK_Reviews_Score", $"\"Score\" BETWEEN {Review.MinScore} AND {Review.MaxScore}"));
             // One review per user per game.

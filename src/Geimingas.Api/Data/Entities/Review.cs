@@ -4,6 +4,8 @@ public class Review
 {
     public const int MinScore = 1;
     public const int MaxScore = 10;
+    public const int TitleMaxLength = 200;
+    public const int BodyMaxLength = 4000;
 
     public int Id { get; set; }
     public int GameId { get; set; }

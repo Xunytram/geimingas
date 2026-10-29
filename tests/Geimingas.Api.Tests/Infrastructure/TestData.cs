@@ -19,6 +19,23 @@ public static class TestData
         return genre.Id;
     }
 
+    public static async Task<int> AddGameAsync(this ApiFactory factory, int genreId)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var game = new Game
+        {
+            GenreId = genreId,
+            Title = $"Žaidimas {Guid.NewGuid():N}",
+            CreatedBy = NewUser(),
+            CreatedAt = DateTimeOffset.UtcNow,
+        };
+        db.Games.Add(game);
+        await db.SaveChangesAsync();
+        return game.Id;
+    }
+
     public static async Task AddGamesAsync(this ApiFactory factory, int genreId, int count)
     {
         using var scope = factory.Services.CreateScope();
