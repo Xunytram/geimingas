@@ -2,6 +2,11 @@ namespace Geimingas.Api.Data.Entities;
 
 public class Game
 {
+    public const int TitleMaxLength = 200;
+    public const int DescriptionMaxLength = 4000;
+    public const int DeveloperMaxLength = 200;
+    public const int CoverImageUrlMaxLength = 500;
+
     public int Id { get; set; }
     public int GenreId { get; set; }
     public Genre Genre { get; set; } = null!;

@@ -20,4 +20,8 @@ public static class ClaimsPrincipalExtensions
         int.Parse(user.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
 
     public static bool IsAdmin(this ClaimsPrincipal user) => user.IsInRole(nameof(UserRole.Admin));
+
+    /// <summary>Admins may change anything; members only what they created.</summary>
+    public static bool CanModify(this ClaimsPrincipal user, int ownerId) =>
+        user.Identity?.IsAuthenticated == true && (user.IsAdmin() || user.GetUserId() == ownerId);
 }

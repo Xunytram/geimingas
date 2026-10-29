@@ -82,7 +82,7 @@ public static class GenreEndpoints
         var genre = new Genre
         {
             Name = name,
-            Description = NullIfBlank(request.Description),
+            Description = request.Description.NullIfBlank(),
             CreatedAt = DateTimeOffset.UtcNow,
         };
         db.Genres.Add(genre);
@@ -107,7 +107,7 @@ public static class GenreEndpoints
         }
 
         genre.Name = name;
-        genre.Description = NullIfBlank(request.Description);
+        genre.Description = request.Description.NullIfBlank();
         await db.SaveChangesAsync(ct);
 
         var gameCount = await db.Games.CountAsync(g => g.GenreId == genreId, ct);
@@ -125,9 +125,7 @@ public static class GenreEndpoints
 
         if (await db.Games.AnyAsync(g => g.GenreId == genreId, ct))
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                detail: "Žanro, kuriame yra žaidimų, pašalinti negalima.");
+            return Problems.Conflict("Žanro, kuriame yra žaidimų, pašalinti negalima.");
         }
 
         db.Genres.Remove(genre);
@@ -157,10 +155,5 @@ public static class GenreEndpoints
     }
 
     private static ProblemHttpResult NameTaken(string name) =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            detail: $"Žanras pavadinimu „{name}“ jau egzistuoja.");
-
-    private static string? NullIfBlank(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        Problems.Conflict($"Žanras pavadinimu „{name}“ jau egzistuoja.");
 }

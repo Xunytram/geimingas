@@ -39,10 +39,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         model.Entity<Game>(e =>
         {
-            e.Property(g => g.Title).HasMaxLength(200);
-            e.Property(g => g.Description).HasMaxLength(4000);
-            e.Property(g => g.Developer).HasMaxLength(200);
-            e.Property(g => g.CoverImageUrl).HasMaxLength(500);
+            e.Property(g => g.Title).HasMaxLength(Game.TitleMaxLength);
+            e.Property(g => g.Description).HasMaxLength(Game.DescriptionMaxLength);
+            e.Property(g => g.Developer).HasMaxLength(Game.DeveloperMaxLength);
+            e.Property(g => g.CoverImageUrl).HasMaxLength(Game.CoverImageUrlMaxLength);
             // A genre that still has games cannot be deleted (the API returns 409).
             e.HasOne(g => g.Genre).WithMany(g => g.Games).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(g => g.CreatedBy).WithMany().OnDelete(DeleteBehavior.Restrict);

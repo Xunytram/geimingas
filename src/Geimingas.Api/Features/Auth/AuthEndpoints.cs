@@ -47,11 +47,11 @@ public static class AuthEndpoints
 
         if (await db.Users.AnyAsync(u => u.UserName == userName, ct))
         {
-            return Conflict("Toks naudotojo vardas jau užimtas.");
+            return Problems.Conflict("Toks naudotojo vardas jau užimtas.");
         }
         if (await db.Users.AnyAsync(u => u.Email == email, ct))
         {
-            return Conflict("Šis el. pašto adresas jau naudojamas.");
+            return Problems.Conflict("Šis el. pašto adresas jau naudojamas.");
         }
 
         var user = new User
@@ -81,7 +81,7 @@ public static class AuthEndpoints
             : hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
         if (check == PasswordVerificationResult.Failed)
         {
-            return Unauthorized("Neteisingas naudotojo vardas arba slaptažodis.");
+            return Problems.Unauthorized("Neteisingas naudotojo vardas arba slaptažodis.");
         }
         if (check == PasswordVerificationResult.SuccessRehashNeeded)
         {
@@ -171,14 +171,8 @@ public static class AuthEndpoints
     private static ProblemHttpResult EndSession(HttpResponse response)
     {
         RefreshCookie.Clear(response);
-        return Unauthorized("Sesija nebegalioja. Prisijunkite iš naujo.");
+        return Problems.Unauthorized("Sesija nebegalioja. Prisijunkite iš naujo.");
     }
 
     private static UserResponse ToResponse(User user) => new(user.Id, user.UserName, user.Email, user.Role.ToString());
-
-    private static ProblemHttpResult Conflict(string detail) =>
-        TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, detail: detail);
-
-    private static ProblemHttpResult Unauthorized(string detail) =>
-        TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized, detail: detail);
 }
