@@ -16,6 +16,7 @@ public static class GameEndpoints
         var games = api.MapGroup("/genres/{genreId:int}/games").WithTags("Žaidimai");
 
         games.MapGet("/", List)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .WithSummary("Žanro žaidimų sąrašas")
             .WithDescription("Grąžina žanro žaidimų puslapį, surikiuotą pagal pavadinimą. Filtrai: `search` (pavadinimas), `developer`, `releasedFrom`, `releasedTo` (YYYY-MM-DD), `minScore` (mažiausias vidutinis įvertinimas).");
 
@@ -23,18 +24,20 @@ public static class GameEndpoints
             .WithSummary("Žaidimo informacija");
 
         games.MapPost("/", Create)
-            .RequireAuthorization(Policies.Member)
+            .RequireLogin(Policies.Member)
             .WithValidation<GameRequest>()
             .WithSummary("Pridėti žaidimą");
 
         games.MapPut("/{gameId:int}", Update)
-            .RequireAuthorization(Policies.Member)
+            .RequireLogin(Policies.Member)
             .WithValidation<GameRequest>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .WithSummary("Atnaujinti žaidimą")
             .WithDescription("Gali tik žaidimą pridėjęs narys arba administratorius.");
 
         games.MapDelete("/{gameId:int}", Delete)
-            .RequireAuthorization(Policies.Member)
+            .RequireLogin(Policies.Member)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .WithSummary("Pašalinti žaidimą")
             .WithDescription("Gali tik žaidimą pridėjęs narys arba administratorius. Kartu pašalinami ir visi žaidimo atsiliepimai.");
     }

@@ -16,6 +16,7 @@ public static class ReviewEndpoints
         var reviews = api.MapGroup("/genres/{genreId:int}/games/{gameId:int}/reviews").WithTags("Atsiliepimai");
 
         reviews.MapGet("/", List)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .WithSummary("Žaidimo atsiliepimų sąrašas")
             .WithDescription("Grąžina žaidimo atsiliepimų puslapį, naujausi pirmi. Filtrai: `minScore`, `maxScore`.");
 
@@ -23,19 +24,22 @@ public static class ReviewEndpoints
             .WithSummary("Atsiliepimas");
 
         reviews.MapPost("/", Create)
-            .RequireAuthorization(Policies.Member)
+            .RequireLogin(Policies.Member)
             .WithValidation<ReviewRequest>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithSummary("Parašyti atsiliepimą")
             .WithDescription("Vienas narys gali parašyti tik vieną atsiliepimą tam pačiam žaidimui (kitaip 409).");
 
         reviews.MapPut("/{reviewId:int}", Update)
-            .RequireAuthorization(Policies.Member)
+            .RequireLogin(Policies.Member)
             .WithValidation<ReviewRequest>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .WithSummary("Atnaujinti atsiliepimą")
             .WithDescription("Gali tik atsiliepimo autorius arba administratorius.");
 
         reviews.MapDelete("/{reviewId:int}", Delete)
-            .RequireAuthorization(Policies.Member)
+            .RequireLogin(Policies.Member)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .WithSummary("Pašalinti atsiliepimą")
             .WithDescription("Gali tik atsiliepimo autorius arba administratorius.");
     }

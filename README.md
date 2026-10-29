@@ -76,7 +76,9 @@ flowchart LR
 
 ## 3. API sąsaja
 
-Visi metodai pasiekiami adresu `/api`. Duomenys grąžinami JSON formatu, klaidos – [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) formatu (`application/problem+json`). OpenAPI specifikacija: `/openapi/v1.json`, interaktyvi dokumentacija: `/scalar`.
+Visi metodai pasiekiami adresu `/api`. Duomenys grąžinami JSON formatu, klaidos – [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) formatu (`application/problem+json`).
+
+OpenAPI specifikacija su užklausų ir atsakymų pavyzdžiais bei galimais atsako kodais: [`docs/openapi.json`](docs/openapi.json) (veikiančioje programoje – `/openapi/v1.json`). Interaktyvi dokumentacija – `/scalar`. Norint išbandyti metodus, kuriems reikia prisijungti: `POST /api/auth/login` → nukopijuokite `accessToken` → *Authentication* skiltyje įklijuokite kaip *Bearer* žetoną.
 
 | # | Metodas | Kelias | Aprašymas | Rolė |
 |---|---|---|---|---|
@@ -187,11 +189,19 @@ dotnet run --project src/Geimingas.Api
 
 Programa: http://localhost:5038.
 
-**Testai** (reikia veikiančio Docker):
+**Integraciniai testai** (reikia veikiančio Docker):
 
 ```sh
 dotnet test
 ```
+
+**Postman kolekcija** [`postman/Geimingas.postman_collection.json`](postman/Geimingas.postman_collection.json) – 49 užklausos, apimančios visus API metodus ir klaidų atvejus (400, 401, 403, 404, 409, 422), su testais. Postman programoje: *Import* → *Run collection*. Arba komandine eilute (reikia Node.js):
+
+```sh
+npx newman run postman/Geimingas.postman_collection.json
+```
+
+Kolekcija sukuria savo duomenis ir pabaigoje juos pašalina, todėl ją galima leisti pakartotinai. Adresą keičia kolekcijos kintamasis `baseUrl` (numatyta `http://localhost:5080`).
 
 ### Projekto struktūra
 

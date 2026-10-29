@@ -25,3 +25,11 @@ public static class ClaimsPrincipalExtensions
     public static bool CanModify(this ClaimsPrincipal user, int ownerId) =>
         user.Identity?.IsAuthenticated == true && (user.IsAdmin() || user.GetUserId() == ownerId);
 }
+
+public static class EndpointAuthorizationExtensions
+{
+    /// <summary>Requires a valid access token (and optionally a policy) and documents the 401 response.</summary>
+    public static RouteHandlerBuilder RequireLogin(this RouteHandlerBuilder builder, string? policy = null) =>
+        (policy is null ? builder.RequireAuthorization() : builder.RequireAuthorization(policy))
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+}

@@ -1,5 +1,6 @@
 using FluentValidation;
 using Geimingas.Api.Common;
+using Geimingas.Api.Common.OpenApi;
 using Geimingas.Api.Data;
 using Geimingas.Api.Data.Entities;
 using Geimingas.Api.Data.Seed;
@@ -59,7 +60,7 @@ builder.Services.AddScoped<DatabaseSeeder>();
 // Errors are returned as RFC 9457 problem details (application/problem+json).
 builder.Services.AddProblemDetails();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(OpenApiConfiguration.Configure);
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();

@@ -16,6 +16,7 @@ public static class GenreEndpoints
         var genres = api.MapGroup("/genres").WithTags("Žanrai");
 
         genres.MapGet("/", List)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .WithSummary("Žanrų sąrašas")
             .WithDescription("Grąžina žanrų puslapį, surikiuotą pagal pavadinimą. `search` filtruoja pagal pavadinimo dalį (neskiriant didžiųjų raidžių).");
 
@@ -23,17 +24,23 @@ public static class GenreEndpoints
             .WithSummary("Žanro informacija");
 
         genres.MapPost("/", Create)
-            .RequireAuthorization(Policies.Admin)
+            .RequireLogin(Policies.Admin)
             .WithValidation<GenreRequest>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithSummary("Sukurti žanrą");
 
         genres.MapPut("/{genreId:int}", Update)
-            .RequireAuthorization(Policies.Admin)
+            .RequireLogin(Policies.Admin)
             .WithValidation<GenreRequest>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithSummary("Atnaujinti žanrą");
 
         genres.MapDelete("/{genreId:int}", Delete)
-            .RequireAuthorization(Policies.Admin)
+            .RequireLogin(Policies.Admin)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithSummary("Pašalinti žanrą")
             .WithDescription("Žanro, kuriame yra žaidimų, pašalinti negalima (409).");
     }

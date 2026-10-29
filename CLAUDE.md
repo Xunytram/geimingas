@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Geimingas** is a game review site built for a university web services course ("saitynai"). It has three resources in a strict hierarchy: **Genre → Game → Review**. `README.md` is the graded documentation and is written in **Lithuanian**. It covers the problem, functional requirements, endpoint table, roles, tech stack and architecture diagram. All UI text is Lithuanian too. Code identifiers are English.
 
-**Status:** done: scaffold, **auth** (`Features/Auth`) and all **15 resource endpoints** (`Features/Genres`, `Features/Games`, `Features/Reviews`; each folder has endpoints + validator, plus a matching test class). Also done: `GET /api/dashboard` (`Features/Dashboard`) and demo seed data (`Data/Seed`). Not done yet: OpenAPI examples and bearer scheme, Postman collection, UI pages. The API rules below are the agreed design.
+**Status:** done: scaffold, **auth** (`Features/Auth`) and all **15 resource endpoints** (`Features/Genres`, `Features/Games`, `Features/Reviews`; each folder has endpoints + validator, plus a matching test class). Also done: `GET /api/dashboard` (`Features/Dashboard`), demo seed data (`Data/Seed`), OpenAPI bearer scheme + examples (`Common/OpenApi`), and the Postman collection. **Lab 1 is complete.** Not done yet: UI pages (Lab 3), Azure deployment, report. The API rules below are the agreed design.
 
 Tests are written first (red → green). Each feature has an integration test class in `tests/Geimingas.Api.Tests/Features/`. Use `factory.CreateClientAsAsync(UserRole.X)` for an authenticated client and the `TestData` helpers for direct DB setup.
 
@@ -23,7 +23,13 @@ dotnet test                               # integration tests; Docker must be ru
 dotnet test --filter "FullyQualifiedName~SmokeTests.Health_endpoint_returns_200"   # single test
 
 dotnet ef migrations add <Name> -p src/Geimingas.Api -o Data/Migrations   # dotnet-ef is a local tool (dotnet-tools.json)
+
+npx newman run postman/Geimingas.postman_collection.json      # defense demo: all endpoints + error cases, ~5 s, against a running app
+curl -s localhost:5080/openapi/v1.json -o docs/openapi.json    # re-export the committed spec after API changes
 ```
+
+- **OpenAPI:** each endpoint declares its error responses explicitly. `RequireLogin(policy)` adds 401, `WithValidation<T>()` adds 400 and 422, and 403/409 use `.ProducesProblem(...)`. The token requirement comes from a transformer in `Common/OpenApi/OpenApiConfiguration.cs`, and example values live in `OpenApiExamples.cs`. `OpenApiDocumentTests` guards all of this.
+- **Postman:** the collection passes refresh cookies by hand in a `Cookie` header and sets `disableCookies` on every request. Otherwise Postman's cookie jar sends a different user's cookie and the run fails. The run is self-contained: it creates uniquely named data and deletes it at the end.
 
 Migrations are applied automatically on app startup (`Program.cs`). There is no separate `database update` step. When `Seed:Enabled` is true (Development and docker-compose; tests force false), an **empty** DB is filled from `Data/Seed/SeedData.cs`. Demo accounts are `admin` plus members `tomas`, `egle`, `lukas`, `ieva` and `marius`, all with password `Seed:DemoPassword` (default `Geimingas123!`). To reseed Docker, run `docker compose down -v`. Tests that need exact totals call `factory.ResetDatabaseAsync()`.
 

@@ -17,15 +17,18 @@ public static class AuthEndpoints
 
         auth.MapPost("/register", Register)
             .WithValidation<RegisterRequest>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithSummary("Registracija")
             .WithDescription("Sukuria naujo nario paskyrą ir iš karto prijungia: grąžina prieigos žetoną ir nustato atnaujinimo žetono slapuką.");
 
         auth.MapPost("/login", Login)
             .WithValidation<LoginRequest>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
             .WithSummary("Prisijungimas")
             .WithDescription("Grąžina prieigos žetoną (JWT) ir nustato HttpOnly atnaujinimo žetono slapuką.");
 
         auth.MapPost("/refresh", Refresh)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
             .WithSummary("Atnaujinti žetonus")
             .WithDescription("Pagal atnaujinimo žetono slapuką išduoda naują prieigos žetoną ir naują atnaujinimo žetoną (rotacija). Pakartotinai panaudojus seną žetoną, atšaukiama visa sesija.");
 
@@ -34,7 +37,7 @@ public static class AuthEndpoints
             .WithDescription("Atšaukia sesijos atnaujinimo žetonus ir ištrina slapuką.");
 
         auth.MapGet("/me", Me)
-            .RequireAuthorization()
+            .RequireLogin()
             .WithSummary("Prisijungęs naudotojas");
     }
 
