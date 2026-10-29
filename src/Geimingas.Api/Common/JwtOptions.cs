@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Geimingas.Api.Common;
 
@@ -14,4 +16,6 @@ public class JwtOptions
 
     [Range(1, 60)] public int AccessTokenMinutes { get; set; } = 15;
     [Range(1, 90)] public int RefreshTokenDays { get; set; } = 7;
+
+    public SymmetricSecurityKey GetSigningKey() => new(Encoding.UTF8.GetBytes(SigningKey));
 }

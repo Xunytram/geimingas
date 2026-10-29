@@ -1,10 +1,15 @@
-using System.Text;
+using FluentValidation;
 using Geimingas.Api.Common;
 using Geimingas.Api.Data;
+using Geimingas.Api.Data.Entities;
+using Geimingas.Api.Features.Auth;
+using Geimingas.Api.Features.Genres;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,16 +32,23 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         {
             ValidIssuer = jwt.Issuer,
             ValidAudience = jwt.Audience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+            IssuerSigningKey = jwt.GetSigningKey(),
             NameClaimType = "name",
             RoleClaimType = "role",
             ClockSkew = TimeSpan.FromSeconds(30),
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(Policies.Member, policy => policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)))
+    .AddPolicy(Policies.Admin, policy => policy.RequireRole(nameof(UserRole.Admin)));
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<TokenService>();
 
 // Errors are returned as RFC 9457 problem details (application/problem+json).
 builder.Services.AddProblemDetails();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 
@@ -48,7 +60,18 @@ await using (var scope = app.Services.CreateAsyncScope())
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
 
-app.UseExceptionHandler();
+// Exceptions become problem details. Known client errors keep their 4xx code instead of 500:
+// malformed JSON or bad parameters (400) and DB unique/foreign-key violations from concurrent requests (409).
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = exception => exception switch
+    {
+        BadHttpRequestException badRequest => badRequest.StatusCode,
+        DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ForeignKeyViolation } }
+            => StatusCodes.Status409Conflict,
+        _ => StatusCodes.Status500InternalServerError,
+    },
+});
 app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
@@ -67,6 +90,8 @@ app.MapHealthChecks("/health");
 
 // Feature endpoints are mapped onto this group (see Features/).
 var api = app.MapGroup("/api");
+api.MapAuthEndpoints();
+api.MapGenreEndpoints();
 
 // Unknown /api routes must return a JSON 404, not the Blazor index.html below.
 api.MapFallback(() => Results.Problem(statusCode: StatusCodes.Status404NotFound))

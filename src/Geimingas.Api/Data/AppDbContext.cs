@@ -15,8 +15,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     {
         model.Entity<User>(e =>
         {
-            e.Property(u => u.UserName).HasMaxLength(50);
-            e.Property(u => u.Email).HasMaxLength(256);
+            e.Property(u => u.UserName).HasMaxLength(User.UserNameMaxLength);
+            e.Property(u => u.Email).HasMaxLength(User.EmailMaxLength);
             e.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
             e.HasIndex(u => u.UserName).IsUnique();
             e.HasIndex(u => u.Email).IsUnique();
@@ -32,8 +32,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         model.Entity<Genre>(e =>
         {
-            e.Property(g => g.Name).HasMaxLength(100);
-            e.Property(g => g.Description).HasMaxLength(1000);
+            e.Property(g => g.Name).HasMaxLength(Genre.NameMaxLength);
+            e.Property(g => g.Description).HasMaxLength(Genre.DescriptionMaxLength);
             e.HasIndex(g => g.Name).IsUnique();
         });
 

@@ -6,7 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Geimingas** is a game review site built for a university web services course ("saitynai"). It has three resources in a strict hierarchy: **Genre → Game → Review**. `README.md` is the graded documentation and is written in **Lithuanian**. It covers the problem, functional requirements, endpoint table, roles, tech stack and architecture diagram. All UI text is Lithuanian too. Code identifiers are English.
 
-**Status:** the scaffold is in place (projects, DB schema + initial migration, JWT/OpenAPI/ProblemDetails wiring, Docker, smoke tests). The 15 endpoints, auth endpoints, seed data and UI pages are **not implemented yet**. The API and auth rules below are the agreed design for them.
+**Status:** done: scaffold, **auth** (`Features/Auth`) and **Genres** (`Features/Genres`, the reference pattern for new features: endpoints + validator + tests). Not done yet: Games, Reviews, dashboard, seed data, OpenAPI examples, Postman collection, UI pages. The API rules below are the agreed design.
+
+Tests are written first (red → green). Each feature has an integration test class in `tests/Geimingas.Api.Tests/Features/`. Use `factory.CreateClientAsAsync(UserRole.X)` for an authenticated client and the `TestData` helpers for direct DB setup.
 
 The course material lives in the repo root and is gitignored (local only, may be missing in a fresh clone): the assignment `.txt` files, **`Kriterijai.pdf`** (the grading rubric for Labs 1–3 and the report, which is the most detailed source), and `L0_Ataskaita_*.pdf` (an example report from another student, showing the expected report structure).
 

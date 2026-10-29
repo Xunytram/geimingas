@@ -2,6 +2,9 @@ namespace Geimingas.Api.Data.Entities;
 
 public class User
 {
+    public const int UserNameMaxLength = 50;
+    public const int EmailMaxLength = 256;
+
     public int Id { get; set; }
     public required string UserName { get; set; }
     public required string Email { get; set; }
