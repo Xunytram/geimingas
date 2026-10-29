@@ -3,3 +3,15 @@
 1 Laboratorinis reikalavimai.txt
 Bendrieji reikalavimai.txt
 Projekto taikomosios srities objektai.txt
+
+# .NET build output and IDE files
+bin/
+obj/
+.vs/
+.idea/
+*.user
+TestResults/
+
+# Course PDFs (grading criteria, example report)
+Kriterijai.pdf
+L0_Ataskaita_*.pdf

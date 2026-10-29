@@ -2,49 +2,71 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project status
+## Project
 
-This is a university course project (web/REST API design, "saitynai"). No code, tech stack, or build tooling exists yet; the repo holds only the assignment requirements as Lithuanian `.txt` files. When a stack is chosen, add build/run/test commands here.
+**Geimingas** is a game review site built for a university web services course ("saitynai"). It has three resources in a strict hierarchy: **Genre → Game → Review**. `README.md` is the graded documentation and is written in **Lithuanian**. It covers the problem, functional requirements, endpoint table, roles, tech stack and architecture diagram. All UI text is Lithuanian too. Code identifiers are English.
 
-The requirement files are the source of truth. Re-read them before making design decisions:
-- `Bendrieji reikalavimai.txt` — overall project requirements
-- `0 laboratorinis reikalavimai.txt` — Lab 0: project description deliverable
-- `1 Laboratorinis reikalavimai.txt` — Lab 1: REST API implementation and demo
-- `Projekto taikomosios srities objektai.txt` — the chosen domain
+**Status:** the scaffold is in place (projects, DB schema + initial migration, JWT/OpenAPI/ProblemDetails wiring, Docker, smoke tests). The 15 endpoints, auth endpoints, seed data and UI pages are **not implemented yet**. The API and auth rules below are the agreed design for them.
 
-## Domain
+The course material lives in the repo root and is gitignored (local only, may be missing in a fresh clone): the assignment `.txt` files, **`Kriterijai.pdf`** (the grading rubric for Labs 1–3 and the report, which is the most detailed source), and `L0_Ataskaita_*.pdf` (an example report from another student, showing the expected report structure).
 
-System: **Žaidimų vertinimo puslapis** (game rating/review website).
+## Commands
 
-Three domain objects in a strict hierarchy:
+```sh
+docker compose up --build                 # full stack: app on http://localhost:5080 (GEIMINGAS_PORT overrides), Postgres on 5432
+docker compose up -d db                   # only Postgres, for local development
+dotnet run --project src/Geimingas.Api    # API + Blazor on http://localhost:5038 (needs the db container)
+dotnet build
+dotnet test                               # integration tests; Docker must be running (Testcontainers)
+dotnet test --filter "FullyQualifiedName~SmokeTests.Health_endpoint_returns_200"   # single test
 
-**Žanras (Genre) → Žaidimas (Game) → Atsiliepimas (Review)**
+dotnet ef migrations add <Name> -p src/Geimingas.Api -o Data/Migrations   # dotnet-ef is a local tool (dotnet-tools.json)
+```
 
-## Hard requirements (from the assignment)
+Migrations are applied automatically on app startup (`Program.cs`). There is no separate `database update` step. Port 8080 on this machine is taken by another project, which is why compose maps the app to 5080.
 
-API:
-- REST principles throughout.
-- Each of the 3 resources needs 5 endpoints (create, read one, update, delete, list) — **15 distinct API methods in total**, and all must work.
-- At least one hierarchical endpoint, e.g. `GET /genres/{genreId}/games` or `GET /genres/{genreId}/games/{gameId}/reviews`.
-- OpenAPI specification covering every endpoint.
-- Correct content types and status codes, which will be demonstrated explicitly:
-  - `404` when a resource is not found (including a parent in a hierarchical route)
-  - `400` for malformed payloads, `422` for well-formed but invalid payloads
-  - `201` on create
-  - `200` on delete if a body is returned, `204` if not
+## Architecture
 
-Data and auth:
-- Must use a database, seeded with meaningful domain data for the demo.
-- Authentication and authorization via OAuth2 or JWT. With JWT, a token refresh strategy is required (e.g. access + refresh tokens).
-- At least 3 roles (e.g. guest, member, administrator), enforced on the endpoints.
+- **`src/Geimingas.Api`** – ASP.NET Core 10 Minimal API. It also serves the Blazor WASM app (it references `Geimingas.Client`; `MapStaticAssets()` + `MapFallbackToFile("index.html")`), so the API and UI share one origin and one deployment.
+  - Feature folders: endpoints and FluentValidation validators go in `Features/{Genres,Games,Reviews,Auth}/`. Map them onto the `api` route group (`/api`) in `Program.cs`. Endpoints use `AppDbContext` directly, with no repository or service layers.
+  - `Data/` – `AppDbContext` (all Fluent configuration in `OnModelCreating`), `Entities/`, `Migrations/`.
+  - `Common/` – cross-cutting pieces (e.g. `JwtOptions`).
+- **`src/Geimingas.Client`** – Blazor WebAssembly + MudBlazor. Its `HttpClient` points at the same origin.
+- **`src/Geimingas.Contracts`** – request/response DTOs shared by Api and Client. Endpoints return these, never EF entities.
+- **`tests/Geimingas.Api.Tests`** – xUnit v2 with `WebApplicationFactory<Program>` and a Postgres Testcontainer (`Infrastructure/ApiFactory.cs`, shared through `[Collection(nameof(ApiCollection))]`).
 
-Delivery:
-- A GUI (frontend) is required.
-- Must be deployed to the web on a cloud provider.
-- Code lives in a Git repository; documentation goes in the repo README or wiki.
-- The demo of all 15 endpoints should take about 15 seconds, so plan for an automated Postman collection with tests (or an equivalent).
-- The dev environment must be easy to start during the defense (e.g. a single docker-compose command).
+### API rules (graded at the defense)
 
-Documentation deliverables (README):
-- Lab 0: project name, problem description, system purpose, functional requirements, chosen technologies.
-- Final: problem description, architecture diagram, OpenAPI spec, usage examples, conclusions.
+- Exactly 15 resource endpoints (list/get/create/update/delete × 3), fully nested: `/api/genres/{genreId}/games/{gameId}/reviews/{reviewId}`. Every handler must check that the child belongs to the route's parent and return 404 if not.
+- Status codes: 201 + `Location` on create, 204 on delete, 200 on get/update, **400** for malformed JSON (framework binding), **422** for FluentValidation failures, 401/403 for auth, 409 for a duplicate review (unique `GameId`+`AuthorId`) and for deleting a genre that still has games (FK `Restrict`). Deleting a game cascades to its reviews.
+- All errors are ProblemDetails (`application/problem+json`). Unknown `/api/*` routes hit `api.MapFallback` and return a JSON 404. They must never fall through to the Blazor `index.html`.
+- **A 500 must never happen** (rubric). Map Postgres unique and FK violations to 409. Route params use `:int` constraints, so a non-numeric ID returns 404.
+- List endpoints: pagination (`page`, `pageSize` default 10, max 50) returning an envelope `{ items, page, pageSize, totalCount, totalPages, links }`. Filters: genres `search`; games `search`, `developer`, `releasedFrom`, `releasedTo`, `minScore`; reviews `minScore`, `maxScore`.
+- Hypermedia: every resource DTO has `links: [{ rel, href, method }]` (self, parent, children). `update`/`delete` links appear only if the current user may perform the action.
+- `GET /api/dashboard` is the required "resource composed from 2+ entities" (top-rated games with genre, latest reviews with game and author, counts). It is extra, not one of the 15.
+- Seed data: at least 5 meaningful rows in each of Genres, Games and Reviews (no lorem ipsum).
+- OpenAPI document at `/openapi/v1.json`, Scalar UI at `/scalar`. Use `TypedResults` so response types show up in the spec. The report needs the spec to include request/response examples.
+- At the defense the student must add a new entity with CRUD by hand, without an LLM. Keep each feature folder self-contained and follow the same pattern, so it can be copied.
+
+### Auth
+
+- Roles: Guest (unauthenticated), `Member`, `Admin` (`UserRole` enum, stored as a string). Admin passes every Member check. Members own the games and reviews they create (`Game.CreatedById`, `Review.AuthorId`). Only the owner or an Admin may edit or delete.
+- JWT access token (15 min, claims `sub`/`name`/`role`, `MapInboundClaims = false`). The refresh token (7 days) goes in an `HttpOnly` `SameSite=Strict` cookie. Rotation: each refresh revokes the old token and issues a new one in the same `FamilyId`. Reusing a revoked token revokes the whole family. Only SHA-256 hashes are stored.
+- The signing key comes from `Jwt:SigningKey` (at least 32 chars, validated on startup). The dev key is in `appsettings.Development.json`, Docker's is in `docker-compose.yml`, and Azure's goes in app settings.
+
+## Gotchas
+
+- Do not add `app.UseBlazorFrameworkFiles()`. It conflicts with `MapStaticAssets()` and causes 500s on `/_framework/*`.
+- `index.html` references the plain `_framework/blazor.webassembly.js`. The `#[.{fingerprint}]` placeholder (`OverrideHtmlAssetPlaceholders`) is not filled in when the API hosts the WASM app.
+- The connection strings include `GSS Encryption Mode=Disable`. Without it, Npgsql logs `libgssapi_krb5.so.2` errors in the slim Linux container.
+- `Microsoft.EntityFrameworkCore.Relational` is referenced explicitly in the Api project so that every project resolves the same EF Core version (Npgsql alone pulls an older one).
+
+## Frontend rubric (Lab 3)
+
+CRUD for all 3 resources plus register/login/token refresh in the UI. At least 4 input kinds (text field, textarea, genre dropdown, release date picker, score rating/slider). Responsive game cover images. Icons in menu items. **Modal dialogs (`MudDialog`) for create/edit/delete.** Header and footer. CSS animations (hover and loading). A consistent palette (custom `MudTheme`). A **self-hosted non-standard font** (`@font-face` in `wwwroot/css/app.css`; it must support Lithuanian characters). At least one **hand-written CSS `@media` breakpoint** the student can change, a hamburger menu on mobile, and feedback through `ISnackbar` (never `alert`). The student must be able to point to where each of these lives in the code.
+
+## Remaining deliverables
+
+Endpoints and auth (Labs 1–2), Blazor pages (Lab 3), Postman collection with tests covering every endpoint, seed data, and Azure deployment (App Service + Azure Database for PostgreSQL via GitHub Actions).
+
+Report (graded separately, "no AI slop"; the student writes the prose): it follows the structure of the example report (1. Sprendžiamo uždavinio aprašymas → 1.1 Sistemos paskirtis, 1.2 Funkciniai reikalavimai; 2. Sistemos architektūra ...). It also needs a **real UML deployment diagram** (draw.io or StarUML, not PlantUML or Mermaid; the Mermaid chart in the README is temporary), 3 or more UI wireframes (Figma), UI screenshots, the OpenAPI spec with examples, and numbered conclusions.

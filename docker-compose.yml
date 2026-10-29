@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: geimingas
+      POSTGRES_USER: geimingas
+      POSTGRES_PASSWORD: geimingas
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U geimingas -d geimingas"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  app:
+    build: .
+    ports:
+      - "${GEIMINGAS_PORT:-5080}:8080"
+    environment:
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=geimingas;Username=geimingas;Password=geimingas;GSS Encryption Mode=Disable"
+      Jwt__SigningKey: "local-docker-signing-key-not-for-production-0123456789"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

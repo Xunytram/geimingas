@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Geimingas.Api/Geimingas.Api.csproj" />
+    <Project Path="src/Geimingas.Client/Geimingas.Client.csproj" />
+    <Project Path="src/Geimingas.Contracts/Geimingas.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Geimingas.Api.Tests/Geimingas.Api.Tests.csproj" />
+  </Folder>
+</Solution>
