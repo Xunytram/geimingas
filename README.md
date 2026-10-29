@@ -169,6 +169,15 @@ docker compose up --build
 
 Programa: http://localhost:5080, API dokumentacija: http://localhost:5080/scalar. Prievadą galima pakeisti kintamuoju `GEIMINGAS_PORT`.
 
+Tuščia duomenų bazė paleidimo metu užpildoma demonstraciniais duomenimis (6 žanrai, 23 žaidimai, 35 atsiliepimai). Demonstracinės paskyros (slaptažodis visoms – `Geimingas123!`, keičiamas nustatymu `Seed:DemoPassword`):
+
+| Naudotojas | Rolė |
+|---|---|
+| `admin` | Administratorius |
+| `tomas`, `egle`, `lukas`, `ieva`, `marius` | Narys |
+
+Norint iš naujo užpildyti DB: `docker compose down -v` ir vėl `docker compose up --build`.
+
 **Kūrimo režimu** (DB konteineryje, API ir Blazor per `dotnet`):
 
 ```sh

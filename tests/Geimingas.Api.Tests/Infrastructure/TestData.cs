@@ -8,18 +8,30 @@ namespace Geimingas.Api.Tests.Infrastructure;
 /// <summary>Inserts rows straight into the database for test setup.</summary>
 public static class TestData
 {
-    public static async Task<int> AddGenreAsync(this ApiFactory factory)
+    /// <summary>
+    /// Deletes every row. Safe because all tests share one collection and run one at a time;
+    /// only tests that need exact totals (dashboard, seeding) call this.
+    /// </summary>
+    public static async Task ResetDatabaseAsync(this ApiFactory factory)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.ExecuteSqlRawAsync(
+            """TRUNCATE "Reviews", "Games", "Genres", "RefreshTokens", "Users" RESTART IDENTITY CASCADE""");
+    }
+
+    public static async Task<int> AddGenreAsync(this ApiFactory factory, string? name = null)
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        var genre = new Genre { Name = $"Žanras {Guid.NewGuid():N}", CreatedAt = DateTimeOffset.UtcNow };
+        var genre = new Genre { Name = name ?? $"Žanras {Guid.NewGuid():N}", CreatedAt = DateTimeOffset.UtcNow };
         db.Genres.Add(genre);
         await db.SaveChangesAsync();
         return genre.Id;
     }
 
-    public static async Task<int> AddGameAsync(this ApiFactory factory, int genreId)
+    public static async Task<int> AddGameAsync(this ApiFactory factory, int genreId, string? title = null)
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -27,7 +39,7 @@ public static class TestData
         var game = new Game
         {
             GenreId = genreId,
-            Title = $"Žaidimas {Guid.NewGuid():N}",
+            Title = title ?? $"Žaidimas {Guid.NewGuid():N}",
             CreatedBy = NewUser(),
             CreatedAt = DateTimeOffset.UtcNow,
         };

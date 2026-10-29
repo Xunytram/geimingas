@@ -2,7 +2,9 @@ using FluentValidation;
 using Geimingas.Api.Common;
 using Geimingas.Api.Data;
 using Geimingas.Api.Data.Entities;
+using Geimingas.Api.Data.Seed;
 using Geimingas.Api.Features.Auth;
+using Geimingas.Api.Features.Dashboard;
 using Geimingas.Api.Features.Games;
 using Geimingas.Api.Features.Genres;
 using Geimingas.Api.Features.Reviews;
@@ -48,6 +50,12 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<TokenService>();
 
+builder.Services.AddOptions<SeedOptions>()
+    .Bind(builder.Configuration.GetSection(SeedOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddScoped<DatabaseSeeder>();
+
 // Errors are returned as RFC 9457 problem details (application/problem+json).
 builder.Services.AddProblemDetails();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
@@ -56,10 +64,15 @@ builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
-// Single-instance course project: apply pending migrations on startup.
+// Single-instance course project: apply pending migrations (and optionally demo data) on startup.
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+
+    if (scope.ServiceProvider.GetRequiredService<IOptions<SeedOptions>>().Value.Enabled)
+    {
+        await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>().SeedAsync();
+    }
 }
 
 // Exceptions become problem details. Known client errors keep their 4xx code instead of 500:
@@ -96,6 +109,7 @@ api.MapAuthEndpoints();
 api.MapGenreEndpoints();
 api.MapGameEndpoints();
 api.MapReviewEndpoints();
+api.MapDashboardEndpoints();
 
 // Unknown /api routes must return a JSON 404, not the Blazor index.html below.
 api.MapFallback(() => Results.Problem(statusCode: StatusCodes.Status404NotFound))

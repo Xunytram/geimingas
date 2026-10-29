@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Geimingas** is a game review site built for a university web services course ("saitynai"). It has three resources in a strict hierarchy: **Genre → Game → Review**. `README.md` is the graded documentation and is written in **Lithuanian**. It covers the problem, functional requirements, endpoint table, roles, tech stack and architecture diagram. All UI text is Lithuanian too. Code identifiers are English.
 
-**Status:** done: scaffold, **auth** (`Features/Auth`) and all **15 resource endpoints** (`Features/Genres`, `Features/Games`, `Features/Reviews`; each folder has endpoints + validator, plus a matching test class). Not done yet: dashboard, seed data, OpenAPI examples and bearer scheme, Postman collection, UI pages. The API rules below are the agreed design.
+**Status:** done: scaffold, **auth** (`Features/Auth`) and all **15 resource endpoints** (`Features/Genres`, `Features/Games`, `Features/Reviews`; each folder has endpoints + validator, plus a matching test class). Also done: `GET /api/dashboard` (`Features/Dashboard`) and demo seed data (`Data/Seed`). Not done yet: OpenAPI examples and bearer scheme, Postman collection, UI pages. The API rules below are the agreed design.
 
 Tests are written first (red → green). Each feature has an integration test class in `tests/Geimingas.Api.Tests/Features/`. Use `factory.CreateClientAsAsync(UserRole.X)` for an authenticated client and the `TestData` helpers for direct DB setup.
 
@@ -25,7 +25,9 @@ dotnet test --filter "FullyQualifiedName~SmokeTests.Health_endpoint_returns_200"
 dotnet ef migrations add <Name> -p src/Geimingas.Api -o Data/Migrations   # dotnet-ef is a local tool (dotnet-tools.json)
 ```
 
-Migrations are applied automatically on app startup (`Program.cs`). There is no separate `database update` step. Port 8080 on this machine is taken by another project, which is why compose maps the app to 5080.
+Migrations are applied automatically on app startup (`Program.cs`). There is no separate `database update` step. When `Seed:Enabled` is true (Development and docker-compose; tests force false), an **empty** DB is filled from `Data/Seed/SeedData.cs`. Demo accounts are `admin` plus members `tomas`, `egle`, `lukas`, `ieva` and `marius`, all with password `Seed:DemoPassword` (default `Geimingas123!`). To reseed Docker, run `docker compose down -v`. Tests that need exact totals call `factory.ResetDatabaseAsync()`.
+
+When testing with curl from Git Bash on Windows, Lithuanian characters in `-d '...'` arrive in the wrong encoding, so the API answers 400. Send UTF-8 from a file with `--data-binary @file.json`. Port 8080 on this machine is taken by another project, which is why compose maps the app to 5080.
 
 ## Architecture
 

@@ -15,6 +15,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", _db.GetConnectionString());
+        // Tests create their own data; seeding is tested directly in SeedDataTests.
+        builder.UseSetting("Seed:Enabled", "false");
     }
 
     public Task InitializeAsync() => _db.StartAsync();
