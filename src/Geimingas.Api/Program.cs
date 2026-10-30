@@ -112,11 +112,10 @@ api.MapGameEndpoints();
 api.MapReviewEndpoints();
 api.MapDashboardEndpoints();
 
-// Unknown /api routes must return a JSON 404, not the Blazor index.html below.
-api.MapFallback(() => Results.Problem(statusCode: StatusCodes.Status404NotFound))
-    .ExcludeFromDescription();
-
-// Everything else is a client-side Blazor route.
-app.MapFallbackToFile("index.html");
+// Any other path that is not under /api is a client-side Blazor route.
+// /api paths are excluded, so routing answers them itself: unknown path 404, wrong method 405,
+// wrong Content-Type 415 (UseStatusCodePages turns these into problem details).
+app.MapFallbackToFile("{*path:nonfile:regex(^(?!api(/|$)))}", "index.html");
+app.MapFallbackToFile("/", "index.html"); // the catch-all above does not match an empty path
 
 app.Run();
