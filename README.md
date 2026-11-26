@@ -43,22 +43,7 @@ Sistemos sudedamosios dalys:
 
 Sistema talpinama Microsoft Azure debesyje. Blazor programos failus ir REST API pateikia tas pats Azure App Service serveris (vienas domenas), todėl nereikia CORS, o atnaujinimo žetono slapukas gali būti `SameSite=Strict`. Duomenys saugomi Azure Database for PostgreSQL serveryje.
 
-> Preliminari schema. Ataskaitai reikės UML diegimo diagramos.
-
-```mermaid
-flowchart LR
-    subgraph Client["Naudotojo įrenginys"]
-        B["Naršyklė<br/>Blazor WebAssembly + MudBlazor"]
-    end
-    subgraph Azure["Microsoft Azure"]
-        subgraph AS["Azure App Service"]
-            API["ASP.NET Core 10<br/>REST API /api + Blazor failai"]
-        end
-        DB[("Azure Database<br/>for PostgreSQL")]
-    end
-    B -- "HTTPS, JSON, JWT" --> API
-    API -- "EF Core / Npgsql" --> DB
-```
+![UML diegimo diagrama](docs/diegimo-diagrama.png)
 
 ### Pasirinktos technologijos
 

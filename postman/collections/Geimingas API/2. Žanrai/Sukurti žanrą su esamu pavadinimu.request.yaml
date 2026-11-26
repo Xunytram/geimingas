@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/api/genres"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "{{genreName}}",
+      "description": null
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Statusas 409", () => pm.response.to.have.status(409));
+      pm.test("Klaida grąžinama application/problem+json formatu", () => pm.expect(pm.response.headers.get("Content-Type")).to.include("application/problem+json"));
+    language: text/javascript
+settings:
+  disableCookies: true
+order: 6000

@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{baseUrl}}/api/genres/999999/games"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Niekur",
+      "description": null,
+      "developer": null,
+      "releaseDate": null,
+      "coverImageUrl": null
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{memberToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Statusas 404", () => pm.response.to.have.status(404));
+      pm.test("Klaida grąžinama application/problem+json formatu", () => pm.expect(pm.response.headers.get("Content-Type")).to.include("application/problem+json"));
+    language: text/javascript
+settings:
+  disableCookies: true
+order: 3000

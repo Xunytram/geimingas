@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{baseUrl}}/api/genres/{{genreId}}/games/{{gameId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Pavogtas",
+      "description": null,
+      "developer": null,
+      "releaseDate": null,
+      "coverImageUrl": null
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{otherMemberToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Statusas 403", () => pm.response.to.have.status(403));
+      pm.test("Klaida grąžinama application/problem+json formatu", () => pm.expect(pm.response.headers.get("Content-Type")).to.include("application/problem+json"));
+    language: text/javascript
+settings:
+  disableCookies: true
+order: 8000

@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "userName": "admin",
+      "password": "{{demoPassword}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Statusas 200", () => pm.response.to.have.status(200));
+      pm.test("Atsakymas JSON formatu", () => pm.expect(pm.response.headers.get("Content-Type")).to.include("application/json"));
+      const token = pm.response.json().accessToken;
+      const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const claims = JSON.parse(atob(part + '='.repeat((4 - part.length % 4) % 4)));
+      pm.test("Žetone yra naudotojo ID ir rolė Admin", () => { pm.expect(claims.sub).to.exist; pm.expect(claims.role).to.eql("Admin"); });
+      pm.collectionVariables.set("adminToken", token);
+    language: text/javascript
+settings:
+  disableCookies: true
+order: 1000

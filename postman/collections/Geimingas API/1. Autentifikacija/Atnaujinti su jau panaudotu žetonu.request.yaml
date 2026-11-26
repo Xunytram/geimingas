@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/refresh"
+method: POST
+headers:
+  Cookie: "{{usedRefreshCookie}}"
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Statusas 401", () => pm.response.to.have.status(401));
+      pm.test("Klaida grąžinama application/problem+json formatu", () => pm.expect(pm.response.headers.get("Content-Type")).to.include("application/problem+json"));
+    language: text/javascript
+settings:
+  disableCookies: true
+order: 10000

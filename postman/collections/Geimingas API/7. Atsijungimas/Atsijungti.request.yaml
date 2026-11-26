@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/logout"
+method: POST
+headers:
+  Cookie: "{{otherRefreshCookie}}"
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: pm.test("Statusas 204", () => pm.response.to.have.status(204));
+    language: text/javascript
+settings:
+  disableCookies: true
+order: 1000

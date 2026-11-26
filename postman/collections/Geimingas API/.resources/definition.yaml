@@ -1,0 +1,21 @@
+$kind: collection
+description: Visų Geimingas API metodų demonstracija su testais. Paleiskite visą kolekciją (Run collection) – užklausos vykdomos iš eilės ir pačios išsisaugo žetonus bei ID. Sukurti duomenys pabaigoje pašalinami.
+variables:
+  baseUrl: http://localhost:5080
+  demoPassword: Geimingas123!
+  adminToken: ""
+  memberToken: ""
+  refreshCookie: ""
+  newUserName: ""
+  otherMemberToken: ""
+  otherRefreshCookie: ""
+  usedRefreshCookie: ""
+  otherGenreId: ""
+  genreName: ""
+  genreId: ""
+  gameId: ""
+  reviewId: ""
+scripts:
+  - type: http:afterResponse
+    code: pm.test("Serveris negrąžina 5xx klaidos", () => pm.expect(pm.response.code).to.be.below(500));
+    language: text/javascript

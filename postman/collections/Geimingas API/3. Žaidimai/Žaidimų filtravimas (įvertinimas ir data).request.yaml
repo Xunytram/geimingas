@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/genres/{{otherGenreId}}/games?minScore=8&releasedFrom=2015-01-01"
+method: GET
+queryParams:
+  minScore: "8"
+  releasedFrom: 2015-01-01
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Statusas 200", () => pm.response.to.have.status(200));
+      pm.test("Atsakymas JSON formatu", () => pm.expect(pm.response.headers.get("Content-Type")).to.include("application/json"));
+      pm.test("Visi žaidimai atitinka filtrus", () => pm.response.json().items.forEach(g => { pm.expect(g.averageScore).to.be.at.least(8); pm.expect(g.releaseDate >= "2015-01-01").to.be.true; }));
+    language: text/javascript
+settings:
+  disableCookies: true
+order: 5000

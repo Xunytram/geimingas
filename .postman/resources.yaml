@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: 5770c28d-a08d-4667-8a7a-19308060a833
+
+localResources:
+  specs:
+    - ../docs/openapi.json
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../postman/collections/Geimingas API: 95daf87a-d820-488d-b9b2-9909ef48a578
