@@ -1,0 +1,112 @@
+@* Modal form for adding (Game == null) or editing a game in a genre. *@
+@inject Api Api
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            <MudIcon Icon="@Icons.Material.Filled.SportsEsports" Class="mr-2" Style="vertical-align:middle" />
+            @(Game is null ? $"Naujas žaidimas: {GenreName}" : "Redaguoti žaidimą")
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="_form">
+            <MudTextField @bind-Value="_title" Label="Pavadinimas" Variant="Variant.Outlined" Required="true"
+                          RequiredError="Pavadinimas privalomas." MaxLength="200" Immediate="true"
+                          Error="@HasError("Title")" ErrorText="@_error?.ErrorFor("Title")" Class="mb-4" />
+            <MudGrid Spacing="2" Class="mb-2">
+                <MudItem xs="12" sm="7">
+                    <MudTextField @bind-Value="_developer" Label="Kūrėjas" Variant="Variant.Outlined" MaxLength="200"
+                                  Error="@HasError("Developer")" ErrorText="@_error?.ErrorFor("Developer")" />
+                </MudItem>
+                <MudItem xs="12" sm="5">
+                    <MudDatePicker @bind-Date="_releaseDate" Label="Išleidimo data" Variant="Variant.Outlined"
+                                   DateFormat="yyyy-MM-dd" MinDate="new DateTime(1950, 1, 1)" Editable="true" Clearable="true"
+                                   Error="@HasError("ReleaseDate")" ErrorText="@_error?.ErrorFor("ReleaseDate")" />
+                </MudItem>
+            </MudGrid>
+            <MudTextField @bind-Value="_coverImageUrl" Label="Viršelio paveikslėlio nuoroda" Variant="Variant.Outlined"
+                          InputType="InputType.Url" Placeholder="https://..." Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Image" MaxLength="500" Class="mb-4"
+                          HelperText="Neprivaloma. Tinka bet koks http(s) paveikslėlio adresas."
+                          Error="@HasError("CoverImageUrl")" ErrorText="@_error?.ErrorFor("CoverImageUrl")" />
+            <MudTextField @bind-Value="_description" Label="Aprašymas" Variant="Variant.Outlined" Lines="4" Sizing="InputSizing.Auto"
+                          MaxLength="4000" Counter="4000" Immediate="true"
+                          Error="@HasError("Description")" ErrorText="@_error?.ErrorFor("Description")" />
+        </MudForm>
+        @if (_error is { HasFieldErrors: false } error)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-4">@error.Message</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">Atšaukti</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="_saving"
+                   StartIcon="@Icons.Material.Filled.Save">Išsaugoti</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    [Parameter, EditorRequired] public int GenreId { get; set; }
+    [Parameter] public string? GenreName { get; set; }
+    [Parameter] public GameResponse? Game { get; set; }
+
+    private MudForm _form = null!;
+    private string _title = "";
+    private string? _developer;
+    private DateTime? _releaseDate;
+    private string? _coverImageUrl;
+    private string? _description;
+    private ApiException? _error;
+    private bool _saving;
+
+    protected override void OnInitialized()
+    {
+        if (Game is null)
+        {
+            return;
+        }
+        _title = Game.Title;
+        _developer = Game.Developer;
+        _releaseDate = Game.ReleaseDate?.ToDateTime(TimeOnly.MinValue);
+        _coverImageUrl = Game.CoverImageUrl;
+        _description = Game.Description;
+    }
+
+    private bool HasError(string field) => _error?.ErrorFor(field) is not null;
+
+    private async Task SaveAsync()
+    {
+        await _form.ValidateAsync();
+        if (!_form.IsValid)
+        {
+            return;
+        }
+
+        _saving = true;
+        _error = null;
+        try
+        {
+            var request = new GameRequest(
+                _title,
+                _description,
+                _developer,
+                _releaseDate is { } d ? DateOnly.FromDateTime(d) : null,
+                string.IsNullOrWhiteSpace(_coverImageUrl) ? null : _coverImageUrl.Trim());
+            var url = $"api/genres/{GenreId}/games";
+            var saved = Game is null
+                ? await Api.PostAsync<GameResponse>(url, request)
+                : await Api.PutAsync<GameResponse>($"{url}/{Game.Id}", request);
+            Dialog.Close(DialogResult.Ok(saved));
+        }
+        catch (ApiException e)
+        {
+            _error = e;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

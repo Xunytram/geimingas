@@ -1,18 +1,155 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject AuthService Auth
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
 
-<MudThemeProvider />
+<MudThemeProvider Theme="AppTheme.Theme" IsDarkMode="true" />
 <MudPopoverProvider />
-<MudDialogProvider />
+<MudDialogProvider CloseButton="true" BackdropClick="false" MaxWidth="MaxWidth.Small" FullWidth="true" />
 <MudSnackbarProvider />
 
 <MudLayout>
-    <MudAppBar Elevation="1">
-        <MudText Typo="Typo.h6">Geimingas</MudText>
+    @* Header. On narrow screens (app.css, @media max-width: 768px) .desktop-only hides and the hamburger shows. *@
+    <MudAppBar Elevation="0" Class="site-header">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
+                       Class="mobile-only" OnClick="() => _drawerOpen = !_drawerOpen" aria-label="Atidaryti meniu" />
+
+        <a href="" class="brand">
+            <MudIcon Icon="@Icons.Material.Filled.SportsEsports" Class="brand-icon" />
+            <span>Geimingas</span>
+        </a>
+
+        <nav class="main-nav desktop-only" aria-label="Pagrindinis meniu">
+            @foreach (var item in NavItems)
+            {
+                <NavLink href="@item.Href" class="nav-item" Match="@item.Match">
+                    <MudIcon Icon="@item.Icon" Size="Size.Small" /> @item.Text
+                </NavLink>
+            }
+        </nav>
+
         <MudSpacer />
+
+        <div class="desktop-only account">
+            @if (Auth.User is { } user)
+            {
+                <MudMenu Label="@user.UserName" StartIcon="@RoleIcon" EndIcon="@Icons.Material.Filled.KeyboardArrowDown"
+                         Variant="Variant.Outlined" Color="Color.Primary" AriaLabel="Paskyros meniu"
+                         AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                    <MudMenuItem Icon="@Icons.Material.Filled.Badge" Disabled="true">@RoleName</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Logout" OnClick="LogoutAsync">Atsijungti</MudMenuItem>
+                </MudMenu>
+            }
+            else
+            {
+                <MudButton Href="@LoginHref" Variant="Variant.Text" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Login">Prisijungti</MudButton>
+                <MudButton Href="registracija" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd" Class="ml-2">Registruotis</MudButton>
+            }
+        </div>
     </MudAppBar>
-    <MudMainContent Class="pt-16 px-4">
-        <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
-            @Body
-        </MudContainer>
+
+    @* Mobile menu: slides in from the left when the hamburger is pressed. *@
+    <MudDrawer @bind-Open="_drawerOpen" Variant="@DrawerVariant.Temporary" Elevation="2" Class="mobile-drawer">
+        <MudDrawerHeader>
+            <span class="brand">
+                <MudIcon Icon="@Icons.Material.Filled.SportsEsports" Class="brand-icon" />
+                <span>Geimingas</span>
+            </span>
+        </MudDrawerHeader>
+        <MudNavMenu Color="Color.Primary">
+            @foreach (var item in NavItems)
+            {
+                <MudNavLink Href="@item.Href" Match="@item.Match" Icon="@item.Icon" OnClick="CloseDrawer">@item.Text</MudNavLink>
+            }
+            <MudDivider Class="my-2" />
+            @if (Auth.User is { } user)
+            {
+                <MudText Typo="Typo.caption" Class="px-4 py-2 d-block">Prisijungęs: <b>@user.UserName</b> (@RoleName)</MudText>
+                <MudNavLink Icon="@Icons.Material.Filled.Logout" OnClick="LogoutAsync">Atsijungti</MudNavLink>
+            }
+            else
+            {
+                <MudNavLink Href="@LoginHref" Icon="@Icons.Material.Filled.Login" OnClick="CloseDrawer">Prisijungti</MudNavLink>
+                <MudNavLink Href="registracija" Icon="@Icons.Material.Filled.PersonAdd" OnClick="CloseDrawer">Registruotis</MudNavLink>
+            }
+        </MudNavMenu>
+    </MudDrawer>
+
+    <MudMainContent Class="site-main">
+        <main class="site-content">
+            <MudContainer MaxWidth="MaxWidth.Large">
+                @Body
+            </MudContainer>
+        </main>
+
+        <footer class="site-footer">
+            <MudContainer MaxWidth="MaxWidth.Large" Class="footer-grid">
+                <div>
+                    <div class="footer-brand">
+                        <MudIcon Icon="@Icons.Material.Filled.SportsEsports" Size="Size.Small" /> Geimingas
+                    </div>
+                    <p>Žaidimų apžvalgos ir įvertinimai, kuriuos rašo patys žaidėjai.</p>
+                </div>
+                <div>
+                    <h2 class="footer-title">Naršyti</h2>
+                    <ul class="footer-links">
+                        <li><a href="">Pradžia</a></li>
+                        <li><a href="zanrai">Žanrai</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h2 class="footer-title">Kūrėjams</h2>
+                    <ul class="footer-links">
+                        <li><a href="/scalar" target="_blank" rel="noopener">API dokumentacija</a></li>
+                        <li><a href="/openapi/v1.json" target="_blank" rel="noopener">OpenAPI specifikacija</a></li>
+                    </ul>
+                </div>
+            </MudContainer>
+            <div class="footer-bottom">© @DateTime.Now.Year Geimingas</div>
+        </footer>
     </MudMainContent>
 </MudLayout>
+
+@code {
+    private record NavItem(string Href, string Text, string Icon, NavLinkMatch Match);
+
+    private static readonly NavItem[] NavItems =
+    [
+        new("", "Pradžia", Icons.Material.Filled.Home, NavLinkMatch.All),
+        new("zanrai", "Žanrai", Icons.Material.Filled.Category, NavLinkMatch.Prefix),
+    ];
+
+    private bool _drawerOpen;
+
+    private string RoleName => Auth.IsAdmin ? "Administratorius" : "Narys";
+    private string RoleIcon => Auth.IsAdmin ? Icons.Material.Filled.AdminPanelSettings : Icons.Material.Filled.Person;
+
+    private string LoginHref
+    {
+        get
+        {
+            var path = Nav.ToBaseRelativePath(Nav.Uri);
+            return path.StartsWith("prisijungti") || path.StartsWith("registracija")
+                ? "prisijungti"
+                : $"prisijungti?grizti={Uri.EscapeDataString("/" + path)}";
+        }
+    }
+
+    protected override void OnInitialized() => Auth.Changed += OnAuthChanged;
+
+    private void OnAuthChanged() => InvokeAsync(StateHasChanged);
+
+    private void CloseDrawer() => _drawerOpen = false;
+
+    private async Task LogoutAsync()
+    {
+        _drawerOpen = false;
+        await Auth.LogoutAsync();
+        Snackbar.Add("Atsijungėte. Iki pasimatymo!", Severity.Info);
+        // The home page shows no edit/delete buttons, so no stale permissions stay on screen.
+        Nav.NavigateTo("");
+    }
+
+    public void Dispose() => Auth.Changed -= OnAuthChanged;
+}

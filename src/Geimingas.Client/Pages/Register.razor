@@ -1,0 +1,96 @@
+@page "/registracija"
+@inject AuthService Auth
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<PageTitle>Registracija · Geimingas</PageTitle>
+
+<MudPaper Class="auth-card fade-in" Elevation="0">
+    <div class="d-flex align-center gap-2 mb-1">
+        <MudIcon Icon="@Icons.Material.Filled.PersonAdd" Color="Color.Primary" />
+        <MudText Typo="Typo.h5" HtmlTag="h1">Registracija</MudText>
+    </div>
+    <MudText Class="muted mb-6">Sukurkite paskyrą ir dalinkitės savo nuomone apie žaidimus.</MudText>
+
+    <MudForm @ref="_form">
+        <MudTextField @bind-Value="_userName" Label="Naudotojo vardas" Variant="Variant.Outlined" Required="true"
+                      RequiredError="Įveskite naudotojo vardą." MaxLength="50" Immediate="true"
+                      HelperText="3–50 simbolių: raidės, skaičiai ir . _ -"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Person"
+                      Error="@HasError("UserName")" ErrorText="@_error?.ErrorFor("UserName")"
+                      UserAttributes="@(new() { ["autocomplete"] = "username" })" Class="mb-4" />
+        <MudTextField @bind-Value="_email" Label="El. paštas" Variant="Variant.Outlined" Required="true"
+                      RequiredError="Įveskite el. paštą." InputType="InputType.Email"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Email"
+                      Error="@HasError("Email")" ErrorText="@_error?.ErrorFor("Email")"
+                      UserAttributes="@(new() { ["autocomplete"] = "email" })" Class="mb-4" />
+        <MudTextField @bind-Value="_password" Label="Slaptažodis" Variant="Variant.Outlined" Required="true"
+                      RequiredError="Įveskite slaptažodį." InputType="InputType.Password" Immediate="true"
+                      HelperText="Bent 8 simboliai." Validation="@(new Func<string, string?>(CheckPassword))"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Lock"
+                      Error="@HasError("Password")" ErrorText="@_error?.ErrorFor("Password")"
+                      UserAttributes="@(new() { ["autocomplete"] = "new-password" })" Class="mb-4" />
+        <MudTextField @bind-Value="_repeat" Label="Pakartokite slaptažodį" Variant="Variant.Outlined" Required="true"
+                      RequiredError="Pakartokite slaptažodį." InputType="InputType.Password" Immediate="true"
+                      Validation="@(new Func<string, string?>(CheckRepeat))"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.LockReset"
+                      UserAttributes="@(new() { ["autocomplete"] = "new-password" })" />
+    </MudForm>
+
+    @if (_error is { HasFieldErrors: false } error)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" Class="mt-4">@error.Message</MudAlert>
+    }
+
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large" Class="mt-6"
+               OnClick="SubmitAsync" Disabled="_busy" StartIcon="@Icons.Material.Filled.PersonAdd">
+        @(_busy ? "Kuriama..." : "Sukurti paskyrą")
+    </MudButton>
+
+    <MudText Align="Align.Center" Class="mt-4">
+        Jau turite paskyrą? <MudLink Href="prisijungti">Prisijunkite</MudLink>
+    </MudText>
+</MudPaper>
+
+@code {
+    private MudForm _form = null!;
+    private string _userName = "";
+    private string _email = "";
+    private string _password = "";
+    private string _repeat = "";
+    private bool _busy;
+    private ApiException? _error;
+
+    private bool HasError(string field) => _error?.ErrorFor(field) is not null;
+
+    private static string? CheckPassword(string value) =>
+        value.Length is > 0 and < 8 ? "Slaptažodis turi būti bent 8 simbolių." : null;
+
+    private string? CheckRepeat(string value) => value != _password ? "Slaptažodžiai nesutampa." : null;
+
+    private async Task SubmitAsync()
+    {
+        await _form.ValidateAsync();
+        if (!_form.IsValid || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Auth.RegisterAsync(new RegisterRequest(_userName.Trim(), _email.Trim(), _password));
+            Snackbar.Add($"Sveiki, {Auth.User!.UserName}! Paskyra sukurta.", Severity.Success);
+            Nav.NavigateTo("");
+        }
+        catch (ApiException e)
+        {
+            _error = e;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

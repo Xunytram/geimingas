@@ -1,0 +1,15 @@
+@* Shimmering placeholders shown while a list loads (animation: .skeleton in app.css). *@
+
+<MudGrid Spacing="3" aria-busy="true" aria-label="Kraunama">
+    @for (var i = 0; i < Count; i++)
+    {
+        <MudItem xs="12" sm="6" md="4">
+            <div class="skeleton" style="height:@(Height)px"></div>
+        </MudItem>
+    }
+</MudGrid>
+
+@code {
+    [Parameter] public int Count { get; set; } = 6;
+    [Parameter] public int Height { get; set; } = 220;
+}

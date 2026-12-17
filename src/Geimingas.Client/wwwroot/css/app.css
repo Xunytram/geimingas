@@ -1,89 +1,424 @@
-.valid.modified:not([type=checkbox]) {
-    outline: 1px solid #26b050;
+/* =====================================================================
+   1. Font: Exo 2, self-hosted (wwwroot/fonts, SIL Open Font License).
+      Two files of one variable font; the browser downloads only the subset
+      a page needs. latin-ext holds the Lithuanian letters ą č ę ė į š ų ū ž.
+   ===================================================================== */
+@font-face {
+    font-family: "Exo 2";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../fonts/exo-2-latin-ext-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-.invalid {
-    outline: 1px solid red;
+@font-face {
+    font-family: "Exo 2";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../fonts/exo-2-latin-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-.validation-message {
-    color: red;
+/* =====================================================================
+   2. Palette (same colours as AppTheme.cs)
+   ===================================================================== */
+:root {
+    --g-bg: #0b0e1a;
+    --g-surface: #151a2e;
+    --g-surface-2: #1c2240;
+    --g-header: #0f1326;
+    --g-footer: #070912;
+    --g-line: #2a3050;
+    --g-text: #e5e7f0;
+    --g-muted: #9ca3bf;
+    --g-primary: #8b5cf6;
+    --g-primary-soft: rgba(139, 92, 246, .18);
+    --g-cyan: #22d3ee;
+    --g-amber: #f59e0b;
+    --g-heading-font: "Exo 2", "Segoe UI", system-ui, sans-serif;
 }
 
-#blazor-error-ui {
-    color-scheme: light only;
-    background: lightyellow;
-    bottom: 0;
-    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
-    box-sizing: border-box;
-    display: none;
-    left: 0;
-    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
-    position: fixed;
+html, body {
+    background: var(--g-bg);
+    color: var(--g-text);
+}
+
+a { color: var(--g-cyan); }
+
+/* Blazor moves focus to the page's h1 after navigation (for screen readers); no visible frame needed. */
+h1:focus { outline: none; }
+
+/* =====================================================================
+   3. Header: bold, uppercase-free pill links with an icon
+   ===================================================================== */
+.site-header {
+    border-bottom: 1px solid var(--g-line);
+    backdrop-filter: blur(8px);
+    background: rgba(15, 19, 38, .92) !important;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    margin-right: 2rem;
+    font-family: var(--g-heading-font);
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: .02em;
+    color: var(--g-text);
+    text-decoration: none;
+}
+
+.brand-icon {
+    color: var(--g-primary);
+    transition: transform .3s ease;
+}
+
+.brand:hover .brand-icon { transform: rotate(-15deg) scale(1.15); }
+
+.main-nav {
+    display: flex;
+    gap: .25rem;
+}
+
+.nav-item {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .45rem .9rem;
+    border-radius: 999px;
+    font-family: var(--g-heading-font);
+    font-weight: 600;
+    color: var(--g-muted);
+    text-decoration: none;
+    transition: background-color .2s ease, color .2s ease;
+}
+
+.nav-item:hover { color: var(--g-text); background: rgba(255, 255, 255, .06); }
+
+.nav-item.active { color: #fff; background: var(--g-primary-soft); box-shadow: inset 0 0 0 1px var(--g-primary); }
+
+/* =====================================================================
+   4. Content
+   ===================================================================== */
+.site-main {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.site-content {
+    flex: 1;
+    padding: 2rem 0 3rem;
+}
+
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 2.5rem 0 1rem;
+}
+
+.section-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--g-line), transparent);
+}
+
+/* Hero banner on the home page */
+.hero {
+    position: relative;
+    overflow: hidden;
+    padding: 3rem 2.5rem;
+    border-radius: 16px;
+    background:
+        radial-gradient(circle at 85% 20%, rgba(34, 211, 238, .25), transparent 45%),
+        radial-gradient(circle at 10% 90%, rgba(139, 92, 246, .35), transparent 50%),
+        var(--g-surface);
+    border: 1px solid var(--g-line);
+}
+
+.hero h1 { margin: 0 0 .75rem; }
+.hero p { max-width: 38rem; color: var(--g-muted); margin: 0 0 1.5rem; }
+
+/* Stat tiles */
+.hover-card.stat {
+    flex-direction: row;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem;
+}
+
+.stat-value {
+    font-family: var(--g-heading-font);
+    font-size: 1.8rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+/* Cards: lift on hover */
+.hover-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--g-line);
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+
+.hover-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--g-primary);
+    box-shadow: 0 12px 28px rgba(139, 92, 246, .22);
+}
+
+.card-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Responsive images: never wider than their container, keep the Steam 460x215 shape */
+.cover {
+    overflow: hidden;
+    background: var(--g-surface-2);
+    aspect-ratio: 460 / 215;
+}
+
+.cover img {
+    display: block;
     width: 100%;
-    z-index: 1000;
+    max-width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .4s ease;
 }
 
-    #blazor-error-ui .dismiss {
-        cursor: pointer;
-        position: absolute;
-        right: 0.75rem;
-        top: 0.5rem;
-    }
+.hover-card:hover .cover img { transform: scale(1.06); }
 
-.blazor-error-boundary {
-    background: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIG92ZXJmbG93PSJoaWRkZW4iPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2xpcDAiPjxyZWN0IHg9IjIzNSIgeT0iNTEiIHdpZHRoPSI1NiIgaGVpZ2h0PSI0OSIvPjwvY2xpcFBhdGg+PC9kZWZzPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMCkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yMzUgLTUxKSI+PHBhdGggZD0iTTI2My41MDYgNTFDMjY0LjcxNyA1MSAyNjUuODEzIDUxLjQ4MzcgMjY2LjYwNiA1Mi4yNjU4TDI2Ny4wNTIgNTIuNzk4NyAyNjcuNTM5IDUzLjYyODMgMjkwLjE4NSA5Mi4xODMxIDI5MC41NDUgOTIuNzk1IDI5MC42NTYgOTIuOTk2QzI5MC44NzcgOTMuNTEzIDI5MSA5NC4wODE1IDI5MSA5NC42NzgyIDI5MSA5Ny4wNjUxIDI4OS4wMzggOTkgMjg2LjYxNyA5OUwyNDAuMzgzIDk5QzIzNy45NjMgOTkgMjM2IDk3LjA2NTEgMjM2IDk0LjY3ODIgMjM2IDk0LjM3OTkgMjM2LjAzMSA5NC4wODg2IDIzNi4wODkgOTMuODA3MkwyMzYuMzM4IDkzLjAxNjIgMjM2Ljg1OCA5Mi4xMzE0IDI1OS40NzMgNTMuNjI5NCAyNTkuOTYxIDUyLjc5ODUgMjYwLjQwNyA1Mi4yNjU4QzI2MS4yIDUxLjQ4MzcgMjYyLjI5NiA1MSAyNjMuNTA2IDUxWk0yNjMuNTg2IDY2LjAxODNDMjYwLjczNyA2Ni4wMTgzIDI1OS4zMTMgNjcuMTI0NSAyNTkuMzEzIDY5LjMzNyAyNTkuMzEzIDY5LjYxMDIgMjU5LjMzMiA2OS44NjA4IDI1OS4zNzEgNzAuMDg4N0wyNjEuNzk1IDg0LjAxNjEgMjY1LjM4IDg0LjAxNjEgMjY3LjgyMSA2OS43NDc1QzI2Ny44NiA2OS43MzA5IDI2Ny44NzkgNjkuNTg3NyAyNjcuODc5IDY5LjMxNzkgMjY3Ljg3OSA2Ny4xMTgyIDI2Ni40NDggNjYuMDE4MyAyNjMuNTg2IDY2LjAxODNaTTI2My41NzYgODYuMDU0N0MyNjEuMDQ5IDg2LjA1NDcgMjU5Ljc4NiA4Ny4zMDA1IDI1OS43ODYgODkuNzkyMSAyNTkuNzg2IDkyLjI4MzcgMjYxLjA0OSA5My41Mjk1IDI2My41NzYgOTMuNTI5NSAyNjYuMTE2IDkzLjUyOTUgMjY3LjM4NyA5Mi4yODM3IDI2Ny4zODcgODkuNzkyMSAyNjcuMzg3IDg3LjMwMDUgMjY2LjExNiA4Ni4wNTQ3IDI2My41NzYgODYuMDU0N1oiIGZpbGw9IiNGRkU1MDAiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPjwvZz48L3N2Zz4=) no-repeat 1rem/1.8rem, #b32121;
-    padding: 1rem 1rem 1rem 3.7rem;
-    color: white;
+.cover-large {
+    border-radius: 12px;
+    border: 1px solid var(--g-line);
 }
 
-    .blazor-error-boundary::after {
-        content: "An error has occurred."
-    }
+.score-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.6rem;
+    height: 2.6rem;
+    padding: 0 .4rem;
+    border-radius: 10px;
+    font-family: var(--g-heading-font);
+    font-weight: 800;
+    font-size: 1.1rem;
+    color: #1a1204;
+    background: var(--g-amber);
+}
 
+.score-badge.empty { background: var(--g-surface-2); color: var(--g-muted); }
+
+.filters {
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--g-line);
+}
+
+.muted { color: var(--g-muted); }
+
+.clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.pre-line { white-space: pre-line; }
+
+.auth-card {
+    max-width: 440px;
+    margin: 2rem auto;
+    padding: 2rem;
+    border: 1px solid var(--g-line);
+}
+
+/* =====================================================================
+   5. Footer: darker, small muted underlined links (unlike the header pills)
+   ===================================================================== */
+.site-footer {
+    background: var(--g-footer);
+    border-top: 3px solid transparent;
+    border-image: linear-gradient(90deg, var(--g-primary), var(--g-cyan)) 1;
+    color: var(--g-muted);
+    font-size: .9rem;
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 2rem;
+    padding-top: 2.5rem;
+    padding-bottom: 2rem;
+}
+
+.footer-brand {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-family: var(--g-heading-font);
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--g-text);
+}
+
+.footer-title {
+    margin: 0 0 .75rem;
+    font-family: var(--g-heading-font);
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--g-cyan);
+}
+
+.footer-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.footer-links li { margin-bottom: .4rem; }
+
+.footer-links a {
+    color: var(--g-muted);
+    text-decoration: underline;
+    text-decoration-color: var(--g-line);
+    text-underline-offset: 3px;
+    transition: color .2s ease, text-decoration-color .2s ease;
+}
+
+.footer-links a:hover { color: var(--g-text); text-decoration-color: var(--g-cyan); }
+
+.footer-bottom {
+    padding: 1rem;
+    text-align: center;
+    font-size: .8rem;
+    border-top: 1px solid #161a2c;
+}
+
+/* =====================================================================
+   6. Animations
+   ===================================================================== */
+
+/* Loaded content fades and slides in */
+@keyframes fade-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+}
+
+.fade-in { animation: fade-up .45s ease both; }
+
+/* Placeholder blocks shimmer while data is loading */
+@keyframes shimmer {
+    from { background-position: -400px 0; }
+    to { background-position: 400px 0; }
+}
+
+.skeleton {
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--g-surface) 0%, var(--g-surface-2) 50%, var(--g-surface) 100%);
+    background-size: 800px 100%;
+    animation: shimmer 1.4s linear infinite;
+}
+
+/* =====================================================================
+   7. Responsive breakpoint: 768px.
+      Below it the horizontal menu hides and the hamburger shows,
+      the footer stacks into one column and the hero gets smaller.
+   ===================================================================== */
+.mobile-only { display: none !important; }
+
+@media (max-width: 768px) {
+    .desktop-only { display: none !important; }
+    .mobile-only { display: inline-flex !important; }
+
+    .brand { margin-right: 0; font-size: 1.2rem; }
+
+    .site-content { padding-top: 1.25rem; }
+
+    .hero { padding: 2rem 1.25rem; }
+    .hero h1 { font-size: 2rem; }
+
+    .footer-grid { grid-template-columns: 1fr; gap: 1.25rem; }
+}
+
+/* =====================================================================
+   8. Blazor's own loading screen and error bar
+   ===================================================================== */
 .loading-progress {
     position: absolute;
     display: block;
     width: 8rem;
     height: 8rem;
     inset: 20vh 0 auto 0;
-    margin: 0 auto 0 auto;
+    margin: 0 auto;
 }
 
-    .loading-progress circle {
-        fill: none;
-        stroke: #e0e0e0;
-        stroke-width: 0.6rem;
-        transform-origin: 50% 50%;
-        transform: rotate(-90deg);
-    }
+.loading-progress circle {
+    fill: none;
+    stroke: var(--g-surface-2);
+    stroke-width: .6rem;
+    transform-origin: 50% 50%;
+    transform: rotate(-90deg);
+}
 
-        .loading-progress circle:last-child {
-            stroke: #1b6ec2;
-            stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
-            transition: stroke-dasharray 0.05s ease-in-out;
-        }
+.loading-progress circle:last-child {
+    stroke: var(--g-primary);
+    stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
+    transition: stroke-dasharray .05s ease-in-out;
+}
 
 .loading-progress-text {
     position: absolute;
     text-align: center;
+    font-family: var(--g-heading-font);
     font-weight: bold;
-    inset: calc(20vh + 3.25rem) 0 auto 0.2rem;
+    inset: calc(20vh + 3.25rem) 0 auto .2rem;
 }
 
-    .loading-progress-text:after {
-        content: var(--blazor-load-percentage-text, "Loading");
-    }
+.loading-progress-text:after { content: var(--blazor-load-percentage-text, "Kraunama"); }
 
-code {
-    color: #c02d76;
+#blazor-error-ui {
+    background: #3b1d1d;
+    color: #fde2e2;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, .4);
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: .6rem 1.25rem .7rem;
+    position: fixed;
+    width: 100%;
+    z-index: 2000;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-    color: var(--bs-secondary-color);
-    text-align: end;
-}
+#blazor-error-ui .reload { color: var(--g-cyan); }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-    text-align: start;
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: .75rem;
+    top: .5rem;
 }

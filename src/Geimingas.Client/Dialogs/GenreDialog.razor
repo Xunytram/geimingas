@@ -1,0 +1,76 @@
+@* Modal form for creating (Genre == null) or editing a genre. Admins only. *@
+@inject Api Api
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            <MudIcon Icon="@Icons.Material.Filled.Category" Class="mr-2" Style="vertical-align:middle" />
+            @(Genre is null ? "Naujas žanras" : "Redaguoti žanrą")
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="_form">
+            <MudTextField @bind-Value="_name" Label="Pavadinimas" Variant="Variant.Outlined" Required="true"
+                          RequiredError="Pavadinimas privalomas." MaxLength="100" Counter="100" Immediate="true"
+                          Error="@(_error?.ErrorFor("Name") is not null)" ErrorText="@_error?.ErrorFor("Name")" Class="mb-4" />
+            <MudTextField @bind-Value="_description" Label="Aprašymas" Variant="Variant.Outlined" Lines="4" Sizing="InputSizing.Auto"
+                          MaxLength="1000" Counter="1000" Immediate="true" HelperText="Kuo šio žanro žaidimai išsiskiria?"
+                          Error="@(_error?.ErrorFor("Description") is not null)" ErrorText="@_error?.ErrorFor("Description")" />
+        </MudForm>
+        @if (_error is { HasFieldErrors: false } error)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-4">@error.Message</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">Atšaukti</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="_saving"
+                   StartIcon="@Icons.Material.Filled.Save">Išsaugoti</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    [Parameter] public GenreResponse? Genre { get; set; }
+
+    private MudForm _form = null!;
+    private string _name = "";
+    private string? _description;
+    private ApiException? _error;
+    private bool _saving;
+
+    protected override void OnInitialized()
+    {
+        _name = Genre?.Name ?? "";
+        _description = Genre?.Description;
+    }
+
+    private async Task SaveAsync()
+    {
+        await _form.ValidateAsync();
+        if (!_form.IsValid)
+        {
+            return;
+        }
+
+        _saving = true;
+        _error = null;
+        try
+        {
+            var request = new GenreRequest(_name, _description);
+            var saved = Genre is null
+                ? await Api.PostAsync<GenreResponse>("api/genres", request)
+                : await Api.PutAsync<GenreResponse>($"api/genres/{Genre.Id}", request);
+            Dialog.Close(DialogResult.Ok(saved));
+        }
+        catch (ApiException e)
+        {
+            _error = e;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

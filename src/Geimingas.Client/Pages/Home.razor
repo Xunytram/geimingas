@@ -1,6 +1,108 @@
 @page "/"
+@inject Api Api
+@inject AuthService Auth
 
-<PageTitle>Geimingas</PageTitle>
+<PageTitle>Geimingas: žaidimų apžvalgos</PageTitle>
 
-<MudText Typo="Typo.h3" GutterBottom="true">Žaidimų vertinimo puslapis</MudText>
-<MudText>Naršykite žaidimus pagal žanrus, skaitykite kitų žaidėjų atsiliepimus ir vertinkite patys.</MudText>
+<section class="hero fade-in">
+    <MudText Typo="Typo.overline" Color="Color.Secondary">Žaidėjų bendruomenė</MudText>
+    <MudText Typo="Typo.h3" HtmlTag="h1">Rask kitą mėgstamą žaidimą</MudText>
+    <p>Naršyk žaidimus pagal žanrus, skaityk kitų žaidėjų atsiliepimus ir pasidalink savo nuomone.</p>
+    <div class="d-flex flex-wrap gap-3">
+        <MudButton Href="zanrai" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
+                   StartIcon="@Icons.Material.Filled.Category">Naršyti žanrus</MudButton>
+        @if (!Auth.IsLoggedIn)
+        {
+            <MudButton Href="registracija" Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Large"
+                       StartIcon="@Icons.Material.Filled.PersonAdd">Prisijungti prie bendruomenės</MudButton>
+        }
+    </div>
+</section>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mt-8">@_error</MudAlert>
+}
+else if (_dashboard is null)
+{
+    <div class="mt-8"><LoadingCards Count="6" /></div>
+}
+else
+{
+    <MudGrid Spacing="3" Class="mt-6">
+        @foreach (var (label, value, icon, color) in Stats)
+        {
+            <MudItem xs="6" md="3">
+                <MudPaper Class="stat hover-card fade-in" Elevation="0">
+                    <MudIcon Icon="@icon" Color="color" Size="Size.Large" />
+                    <div>
+                        <div class="stat-value">@value</div>
+                        <MudText Typo="Typo.body2" Class="muted">@label</MudText>
+                    </div>
+                </MudPaper>
+            </MudItem>
+        }
+    </MudGrid>
+
+    <MudText Typo="Typo.h5" HtmlTag="h2" Class="section-title">
+        <MudIcon Icon="@Icons.Material.Filled.EmojiEvents" Color="Color.Tertiary" /> Geriausiai įvertinti
+    </MudText>
+    <MudGrid Spacing="3">
+        @foreach (var game in _dashboard.TopRatedGames)
+        {
+            <MudItem xs="12" sm="6" md="4">
+                <GameCard GenreId="game.GenreId" GameId="game.Id" Title="@game.Title" Subtitle="@game.GenreName"
+                          CoverImageUrl="@game.CoverImageUrl" AverageScore="game.AverageScore" ReviewCount="game.ReviewCount" />
+            </MudItem>
+        }
+    </MudGrid>
+
+    <MudText Typo="Typo.h5" HtmlTag="h2" Class="section-title">
+        <MudIcon Icon="@Icons.Material.Filled.Forum" Color="Color.Secondary" /> Naujausi atsiliepimai
+    </MudText>
+    <MudGrid Spacing="3">
+        @foreach (var review in _dashboard.LatestReviews)
+        {
+            <MudItem xs="12" md="6">
+                <MudCard Class="hover-card fade-in" Elevation="0">
+                    <a href="@($"zanrai/{review.GenreId}/zaidimai/{review.GameId}")" class="card-link">
+                        <MudCardContent Class="d-flex gap-4 align-start">
+                            <ScoreBadge Score="review.Score" />
+                            <div style="min-width:0">
+                                <MudText Typo="Typo.subtitle1"><b>@review.Title</b></MudText>
+                                <MudText Typo="Typo.body2" Class="muted">
+                                    @review.Author apie <span style="color:var(--g-cyan)">@review.GameTitle</span> · @review.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")
+                                </MudText>
+                            </div>
+                        </MudCardContent>
+                    </a>
+                </MudCard>
+            </MudItem>
+        }
+    </MudGrid>
+}
+
+@code {
+    private DashboardResponse? _dashboard;
+    private string? _error;
+
+    private IEnumerable<(string Label, int Value, string Icon, Color Color)> Stats =>
+    [
+        ("Žanrų", _dashboard!.Stats.GenreCount, Icons.Material.Filled.Category, Color.Primary),
+        ("Žaidimų", _dashboard.Stats.GameCount, Icons.Material.Filled.SportsEsports, Color.Secondary),
+        ("Atsiliepimų", _dashboard.Stats.ReviewCount, Icons.Material.Filled.RateReview, Color.Tertiary),
+        ("Narių", _dashboard.Stats.UserCount, Icons.Material.Filled.Groups, Color.Success),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _dashboard = await Api.GetAsync<DashboardResponse>("api/dashboard");
+        }
+        catch (ApiException e)
+        {
+            _error = e.Message;
+        }
+    }
+}

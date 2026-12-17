@@ -144,7 +144,32 @@ Naudojami JWT žetonai, pasirašomi HMAC-SHA256 algoritmu:
 | **Narys** | Svečio teisės + pridėti žaidimus, rašyti atsiliepimus, redaguoti ir šalinti **tik savo** žaidimus bei atsiliepimus |
 | **Administratorius** | Nario teisės + valdyti žanrus; redaguoti ir šalinti bet kurį žaidimą ar atsiliepimą |
 
-## 5. Paleidimas
+## 5. Naudotojo sąsaja
+
+Sąsaja sukurta su Blazor WebAssembly ir MudBlazor (`src/Geimingas.Client`). Ją pateikia tas pats serveris kaip ir API.
+
+| Puslapis | Adresas | Turinys |
+|---|---|---|
+| Pradžia | `/` | Statistika, geriausiai įvertinti žaidimai, naujausi atsiliepimai (`GET /api/dashboard`) |
+| Žanrai | `/zanrai` | Žanrų sąrašas su paieška ir puslapiavimu; administratoriui – kūrimas, redagavimas, šalinimas |
+| Žanras | `/zanrai/{id}` | Žanro žaidimai su filtrais (pavadinimas, kūrėjas, išleidimo datos, mažiausias įvertinimas) |
+| Žaidimas | `/zanrai/{id}/zaidimai/{id}` | Žaidimo informacija ir atsiliepimai su įvertinimo filtru |
+| Prisijungimas, registracija | `/prisijungti`, `/registracija` | Paskyros formos |
+
+- Kūrimo, redagavimo ir šalinimo formos atidaromos modaliniuose languose (`Dialogs/`).
+- Redagavimo ir šalinimo mygtukai rodomi tik tada, kai API atsakyme yra `update` / `delete` nuorodos.
+- Prieigos žetonas laikomas tik atmintyje. Perkrovus puslapį sesija atkuriama iš atnaujinimo žetono slapuko, o pasibaigus prieigos žetonui jis atnaujinamas automatiškai (`Services/AuthHeaderHandler.cs`).
+- Spalvų paletė ir šriftai: `AppTheme.cs` ir `wwwroot/css/app.css`. Šriftas *Exo 2* (SIL OFL licencija) talpinamas pačiame projekte (`wwwroot/fonts`).
+- Lūžio taškas – 768 px: siauresniame ekrane horizontalus meniu pakeičiamas „hamburger“ meniu.
+
+Sąsajos wireframe'ai (šaltinis – [`docs/wireframes.drawio`](docs/wireframes.drawio)):
+
+![Pradžios puslapis](docs/pradzia.drawio.png)
+![Žanro žaidimų sąrašas](docs/zanro-zaidimai.drawio.png)
+![Žaidimo puslapis su atsiliepimo langu](docs/atsiliepimai.drawio.png)
+![Mobilus vaizdas](docs/mobilus.drawio.png)
+
+## 6. Paleidimas
 
 Reikalinga: [.NET 10 SDK](https://dotnet.microsoft.com/download) ir [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 

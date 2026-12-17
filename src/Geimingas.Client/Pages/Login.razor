@@ -1,0 +1,88 @@
+@page "/prisijungti"
+@inject AuthService Auth
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<PageTitle>Prisijungimas · Geimingas</PageTitle>
+
+<MudPaper Class="auth-card fade-in" Elevation="0">
+    <div class="d-flex align-center gap-2 mb-1">
+        <MudIcon Icon="@Icons.Material.Filled.Login" Color="Color.Primary" />
+        <MudText Typo="Typo.h5" HtmlTag="h1">Prisijungimas</MudText>
+    </div>
+    <MudText Class="muted mb-6">Prisijunkite, kad galėtumėte pridėti žaidimų ir rašyti atsiliepimų.</MudText>
+
+    <MudForm @ref="_form">
+        <MudTextField @bind-Value="_userName" Label="Naudotojo vardas" Variant="Variant.Outlined" Required="true"
+                      RequiredError="Įveskite naudotojo vardą." Immediate="true" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Person"
+                      UserAttributes="@(new() { ["autocomplete"] = "username" })" Class="mb-4" />
+        <MudTextField @bind-Value="_password" Label="Slaptažodis" Variant="Variant.Outlined" Required="true"
+                      RequiredError="Įveskite slaptažodį." Immediate="true" InputType="@(_showPassword ? InputType.Text : InputType.Password)"
+                      Adornment="Adornment.End" AdornmentIcon="@(_showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                      OnAdornmentClick="() => _showPassword = !_showPassword" AdornmentAriaLabel="Rodyti slaptažodį"
+                      UserAttributes="@(new() { ["autocomplete"] = "current-password" })" OnKeyDown="SubmitOnEnter" />
+    </MudForm>
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" Class="mt-4">@_error</MudAlert>
+    }
+
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large" Class="mt-6"
+               OnClick="SubmitAsync" Disabled="_busy" StartIcon="@Icons.Material.Filled.Login">
+        @(_busy ? "Jungiamasi..." : "Prisijungti")
+    </MudButton>
+
+    <MudText Align="Align.Center" Class="mt-4">
+        Neturite paskyros? <MudLink Href="registracija">Užsiregistruokite</MudLink>
+    </MudText>
+</MudPaper>
+
+@code {
+    [SupplyParameterFromQuery(Name = "grizti")] public string? ReturnUrl { get; set; }
+
+    private MudForm _form = null!;
+    private string _userName = "";
+    private string _password = "";
+    private bool _showPassword;
+    private bool _busy;
+    private string? _error;
+
+    private async Task SubmitOnEnter(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SubmitAsync();
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        await _form.ValidateAsync();
+        if (!_form.IsValid || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Auth.LoginAsync(new LoginRequest(_userName.Trim(), _password));
+            Snackbar.Add($"Sveiki sugrįžę, {Auth.User!.UserName}!", Severity.Success);
+            Nav.NavigateTo(SafeReturnUrl(ReturnUrl));
+        }
+        catch (ApiException e)
+        {
+            _error = e.Status == 401 ? "Neteisingas naudotojo vardas arba slaptažodis." : e.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    /// <summary>Only local paths: "?grizti=https://evil.example" must not send the user elsewhere.</summary>
+    public static string SafeReturnUrl(string? url) =>
+        url is not null && url.StartsWith('/') && !url.StartsWith("//") && !url.StartsWith("/\\") ? url : "/";
+}

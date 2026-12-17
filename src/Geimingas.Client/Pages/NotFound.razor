@@ -1,7 +1,11 @@
 @page "/not-found"
 @layout MainLayout
 
-<PageTitle>Puslapis nerastas</PageTitle>
+<PageTitle>Puslapis nerastas · Geimingas</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Puslapis nerastas</MudText>
-<MudText>Atsiprašome, ieškomas turinys neegzistuoja.</MudText>
+<MudPaper Class="auth-card fade-in text-center" Elevation="0">
+    <MudIcon Icon="@Icons.Material.Filled.VideogameAssetOff" Color="Color.Primary" Style="font-size:4rem" />
+    <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Puslapis nerastas</MudText>
+    <MudText Class="muted mb-6">Atsiprašome, ieškomas turinys neegzistuoja arba buvo pašalintas.</MudText>
+    <MudButton Href="" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Home">Į pradžią</MudButton>
+</MudPaper>

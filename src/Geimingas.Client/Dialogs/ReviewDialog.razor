@@ -1,0 +1,99 @@
+@* Modal form for writing (Review == null) or editing a review. Score 1–10 with stars and a slider. *@
+@inject Api Api
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            <MudIcon Icon="@Icons.Material.Filled.RateReview" Class="mr-2" Style="vertical-align:middle" />
+            @(Review is null ? $"Atsiliepimas: {GameTitle}" : "Redaguoti atsiliepimą")
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="_form">
+            <MudText Typo="Typo.subtitle2" Class="mb-1">Įvertinimas: <b>@_score</b> / 10</MudText>
+            <div class="d-flex flex-wrap align-center gap-4 mb-1">
+                <MudRating @bind-SelectedValue="_score" MaxValue="10" Color="Color.Tertiary" aria-label="Įvertinimas žvaigždutėmis" />
+            </div>
+            <MudSlider T="int" @bind-Value="_score" Min="1" Max="10" Step="1" Color="Color.Tertiary" TickMarks="true"
+                       aria-label="Įvertinimas slankikliu" Class="mb-2" />
+            @if (_error?.ErrorFor("Score") is { } scoreError)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Error">@scoreError</MudText>
+            }
+            <MudTextField @bind-Value="_title" Label="Antraštė" Variant="Variant.Outlined" Required="true"
+                          RequiredError="Antraštė privaloma." MaxLength="200" Immediate="true" Class="mt-2 mb-4"
+                          HelperText="Trumpai: kokį įspūdį paliko žaidimas?"
+                          Error="@HasError("Title")" ErrorText="@_error?.ErrorFor("Title")" />
+            <MudTextField @bind-Value="_body" Label="Atsiliepimas" Variant="Variant.Outlined" Lines="5" Sizing="InputSizing.Auto"
+                          MaxLength="4000" Counter="4000" Immediate="true"
+                          Error="@HasError("Body")" ErrorText="@_error?.ErrorFor("Body")" />
+        </MudForm>
+        @if (_error is { HasFieldErrors: false } error)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-4">@error.Message</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">Atšaukti</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="_saving"
+                   StartIcon="@Icons.Material.Filled.Send">@(Review is null ? "Paskelbti" : "Išsaugoti")</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    [Parameter, EditorRequired] public int GenreId { get; set; }
+    [Parameter, EditorRequired] public int GameId { get; set; }
+    [Parameter] public string? GameTitle { get; set; }
+    [Parameter] public ReviewResponse? Review { get; set; }
+
+    private MudForm _form = null!;
+    private int _score = 8;
+    private string _title = "";
+    private string? _body;
+    private ApiException? _error;
+    private bool _saving;
+
+    protected override void OnInitialized()
+    {
+        if (Review is null)
+        {
+            return;
+        }
+        _score = Review.Score;
+        _title = Review.Title;
+        _body = Review.Body;
+    }
+
+    private bool HasError(string field) => _error?.ErrorFor(field) is not null;
+
+    private async Task SaveAsync()
+    {
+        await _form.ValidateAsync();
+        if (!_form.IsValid)
+        {
+            return;
+        }
+
+        _saving = true;
+        _error = null;
+        try
+        {
+            var request = new ReviewRequest(_score, _title, _body);
+            var url = $"api/genres/{GenreId}/games/{GameId}/reviews";
+            var saved = Review is null
+                ? await Api.PostAsync<ReviewResponse>(url, request)
+                : await Api.PutAsync<ReviewResponse>($"{url}/{Review.Id}", request);
+            Dialog.Close(DialogResult.Ok(saved));
+        }
+        catch (ApiException e)
+        {
+            _error = e;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

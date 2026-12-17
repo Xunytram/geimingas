@@ -1,0 +1,32 @@
+@* Page numbers and a page-size dropdown under every list. *@
+
+@if (TotalCount > 0)
+{
+    <div class="d-flex flex-wrap align-center justify-space-between gap-4 mt-6">
+        <MudText Typo="Typo.body2" Class="muted">Iš viso: @TotalCount</MudText>
+        @if (TotalPages > 1)
+        {
+            <MudPagination Count="TotalPages" Selected="Page" SelectedChanged="p => Changed.InvokeAsync((p, PageSize))"
+                           Color="Color.Primary" Variant="Variant.Outlined" />
+        }
+        <MudSelect T="int" Value="PageSize" ValueChanged="s => Changed.InvokeAsync((1, s))" Label="Rodyti po"
+                   Dense="true" Variant="Variant.Outlined" Style="max-width:120px">
+            @foreach (var size in Sizes)
+            {
+                <MudSelectItem Value="size">@size</MudSelectItem>
+            }
+        </MudSelect>
+    </div>
+}
+
+@code {
+    private static readonly int[] Sizes = [6, 12, 24, 48];
+
+    [Parameter] public int Page { get; set; }
+    [Parameter] public int PageSize { get; set; }
+    [Parameter] public int TotalPages { get; set; }
+    [Parameter] public int TotalCount { get; set; }
+
+    /// <summary>New (page, pageSize). Changing the size goes back to page 1.</summary>
+    [Parameter] public EventCallback<(int Page, int PageSize)> Changed { get; set; }
+}

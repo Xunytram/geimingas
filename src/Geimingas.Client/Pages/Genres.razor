@@ -1,0 +1,145 @@
+@page "/zanrai"
+@inject Api Api
+@inject AuthService Auth
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<PageTitle>Žanrai · Geimingas</PageTitle>
+
+<div class="page-header">
+    <div>
+        <MudText Typo="Typo.h4" HtmlTag="h1">Žanrai</MudText>
+        <MudText Class="muted">Pasirinkite žanrą ir peržiūrėkite jo žaidimus.</MudText>
+    </div>
+    @if (Auth.IsAdmin)
+    {
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="CreateAsync">
+            Naujas žanras
+        </MudButton>
+    }
+</div>
+
+<MudPaper Class="filters" Elevation="0">
+    <MudTextField @bind-Value="_search" Label="Ieškoti žanro" Variant="Variant.Outlined" Margin="Margin.Dense"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true"
+                  DebounceInterval="400" OnDebounceIntervalElapsed="() => LoadAsync(1)" />
+</MudPaper>
+
+@if (_page is null)
+{
+    <LoadingCards Count="6" Height="160" />
+}
+else if (_page.Items.Count == 0)
+{
+    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">Žanrų nerasta.</MudAlert>
+}
+else
+{
+    <MudGrid Spacing="3">
+        @foreach (var genre in _page.Items)
+        {
+            <MudItem xs="12" sm="6" md="4">
+                <MudCard Class="hover-card fade-in" Elevation="0">
+                    <a href="@($"zanrai/{genre.Id}")" class="card-link flex-grow-1">
+                        <MudCardHeader>
+                            <CardHeaderAvatar>
+                                <MudAvatar Color="Color.Primary" Variant="Variant.Outlined">
+                                    <MudIcon Icon="@Icons.Material.Filled.Category" />
+                                </MudAvatar>
+                            </CardHeaderAvatar>
+                            <CardHeaderContent>
+                                <MudText Typo="Typo.h6">@genre.Name</MudText>
+                                <MudText Typo="Typo.caption" Class="muted">@genre.GameCount žaid.</MudText>
+                            </CardHeaderContent>
+                        </MudCardHeader>
+                        <MudCardContent Class="pt-0">
+                            <MudText Typo="Typo.body2" Class="muted clamp-3">@(genre.Description ?? "Aprašymo nėra.")</MudText>
+                        </MudCardContent>
+                    </a>
+                    @if (genre.Links.Allows("update") || genre.Links.Allows("delete"))
+                    {
+                        <MudCardActions Class="justify-end">
+                            @if (genre.Links.Allows("update"))
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" aria-label="@($"Redaguoti {genre.Name}")"
+                                               OnClick="() => EditAsync(genre)" />
+                            }
+                            @if (genre.Links.Allows("delete"))
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                               aria-label="@($"Pašalinti {genre.Name}")" OnClick="() => DeleteAsync(genre)" />
+                            }
+                        </MudCardActions>
+                    }
+                </MudCard>
+            </MudItem>
+        }
+    </MudGrid>
+
+    <Pager Page="_page.Page" PageSize="_pageSize" TotalPages="_page.TotalPages" TotalCount="_page.TotalCount"
+           Changed="p => { _pageSize = p.PageSize; return LoadAsync(p.Page); }" />
+}
+
+@code {
+    private PagedResponse<GenreResponse>? _page;
+    private string? _search;
+    private int _pageSize = 12;
+
+    protected override Task OnInitializedAsync() => LoadAsync(1);
+
+    private async Task LoadAsync(int page)
+    {
+        try
+        {
+            _page = await Api.GetAsync<PagedResponse<GenreResponse>>(
+                Api.Url("api/genres", ("search", _search), ("page", page), ("pageSize", _pageSize)));
+        }
+        catch (ApiException e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        var dialog = await Dialogs.ShowAsync<GenreDialog>();
+        if (await dialog.GetReturnValueAsync<GenreResponse>() is { } created)
+        {
+            Snackbar.Add($"Žanras „{created.Name}“ sukurtas.", Severity.Success);
+            await LoadAsync(_page?.Page ?? 1);
+        }
+    }
+
+    private async Task EditAsync(GenreResponse genre)
+    {
+        var dialog = await Dialogs.ShowAsync<GenreDialog>(null, new DialogParameters<GenreDialog> { { d => d.Genre, genre } });
+        if (await dialog.GetReturnValueAsync<GenreResponse>() is { } saved)
+        {
+            Snackbar.Add($"Žanras „{saved.Name}“ atnaujintas.", Severity.Success);
+            await LoadAsync(_page?.Page ?? 1);
+        }
+    }
+
+    private async Task DeleteAsync(GenreResponse genre)
+    {
+        var message = genre.GameCount > 0
+            ? $"Žanre yra {genre.GameCount} žaid. Žanro su žaidimais pašalinti negalima: pirmiausia pašalinkite jo žaidimus."
+            : $"Žanras „{genre.Name}“ bus pašalintas visam laikui.";
+        var confirmed = await Dialogs.ShowMessageBoxAsync("Pašalinti žanrą?", message, yesText: "Pašalinti", cancelText: "Atšaukti");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        try
+        {
+            await Api.DeleteAsync($"api/genres/{genre.Id}");
+            Snackbar.Add($"Žanras „{genre.Name}“ pašalintas.", Severity.Success);
+            await LoadAsync(1);
+        }
+        catch (ApiException e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+}

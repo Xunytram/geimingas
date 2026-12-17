@@ -1,0 +1,308 @@
+@page "/zanrai/{GenreId:int}/zaidimai/{GameId:int}"
+@inject Api Api
+@inject AuthService Auth
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+
+<PageTitle>@(_game?.Title ?? "Žaidimas") · Geimingas</PageTitle>
+
+@if (_notFound)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">Toks žaidimas nerastas.</MudAlert>
+    <MudButton Href="@($"zanrai/{GenreId}")" StartIcon="@Icons.Material.Filled.ArrowBack" Class="mt-4">Atgal į žanrą</MudButton>
+}
+else if (_game is null)
+{
+    <MudGrid Spacing="4">
+        <MudItem xs="12" md="5"><div class="skeleton" style="aspect-ratio:460/215"></div></MudItem>
+        <MudItem xs="12" md="7"><div class="skeleton" style="height:220px"></div></MudItem>
+    </MudGrid>
+}
+else
+{
+    <MudBreadcrumbs Items="Breadcrumbs" Class="px-0 pt-0" />
+
+    <MudGrid Spacing="4" Class="fade-in">
+        <MudItem xs="12" md="5">
+            <div class="cover cover-large">
+                <img src="@(_game.CoverImageUrl ?? "img/no-cover.svg")" alt="@($"{_game.Title} viršelis")" />
+            </div>
+        </MudItem>
+        <MudItem xs="12" md="7">
+            <div class="d-flex align-start gap-4">
+                <div class="flex-grow-1">
+                    <MudText Typo="Typo.h4" HtmlTag="h1">@_game.Title</MudText>
+                    <MudText Class="muted">Pridėjo @_game.CreatedBy · @_game.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</MudText>
+                </div>
+                <ScoreBadge Score="_game.AverageScore" />
+            </div>
+
+            <MudList T="string" Dense="true" ReadOnly="true" Class="my-3">
+                <MudListItem Icon="@Icons.Material.Filled.Business" Text="@($"Kūrėjas: {_game.Developer ?? "nenurodytas"}")" />
+                <MudListItem Icon="@Icons.Material.Filled.Event" Text="@($"Išleista: {_game.ReleaseDate?.ToString("yyyy-MM-dd") ?? "nenurodyta"}")" />
+                <MudListItem Icon="@Icons.Material.Filled.RateReview" Text="@($"Atsiliepimų: {_game.ReviewCount}")" />
+            </MudList>
+
+            <MudText Class="pre-line">@(_game.Description ?? "Aprašymo nėra.")</MudText>
+
+            @if (_game.Links.Allows("update") || _game.Links.Allows("delete"))
+            {
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    @if (_game.Links.Allows("update"))
+                    {
+                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit" OnClick="EditGameAsync">Redaguoti</MudButton>
+                    }
+                    @if (_game.Links.Allows("delete"))
+                    {
+                        <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteGameAsync">Pašalinti</MudButton>
+                    }
+                </div>
+            }
+        </MudItem>
+    </MudGrid>
+
+    <div class="page-header mt-10">
+        <MudText Typo="Typo.h5" HtmlTag="h2">
+            <MudIcon Icon="@Icons.Material.Filled.Forum" Color="Color.Secondary" Style="vertical-align:middle" /> Atsiliepimai
+        </MudText>
+        @if (Auth.IsLoggedIn)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.RateReview" OnClick="CreateReviewAsync">
+                Rašyti atsiliepimą
+            </MudButton>
+        }
+        else
+        {
+            <MudButton Href="@($"prisijungti?grizti={Uri.EscapeDataString("/" + Nav.ToBaseRelativePath(Nav.Uri))}")"
+                       Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Login">Prisijunkite, kad parašytumėte</MudButton>
+        }
+    </div>
+
+    <MudPaper Class="filters" Elevation="0">
+        <MudGrid Spacing="2" Class="align-center">
+            <MudItem xs="12" sm="4"><MudText Typo="Typo.body2" Class="muted">Rodyti atsiliepimus su įvertinimu:</MudText></MudItem>
+            <MudItem xs="6" sm="4">
+                <MudNumericField T="int?" Value="_minScore" ValueChanged="v => SetFilter(() => _minScore = v)" Min="1" Max="10"
+                                 Label="Nuo" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" />
+            </MudItem>
+            <MudItem xs="6" sm="4">
+                <MudNumericField T="int?" Value="_maxScore" ValueChanged="v => SetFilter(() => _maxScore = v)" Min="1" Max="10"
+                                 Label="Iki" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" />
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    @if (_reviews is null)
+    {
+        <LoadingCards Count="3" Height="120" />
+    }
+    else if (_reviews.Items.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">Atsiliepimų dar nėra. Būkite pirmas!</MudAlert>
+    }
+    else
+    {
+        <MudStack Spacing="3">
+            @foreach (var review in _reviews.Items)
+            {
+                <MudCard Class="hover-card fade-in" Elevation="0">
+                    <MudCardContent Class="d-flex gap-4 align-start">
+                        <ScoreBadge Score="review.Score" />
+                        <div class="flex-grow-1" style="min-width:0">
+                            <MudText Typo="Typo.h6">@review.Title</MudText>
+                            <MudText Typo="Typo.caption" Class="muted">
+                                <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" Style="vertical-align:middle" />
+                                @review.Author · @review.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")
+                                @if (review.UpdatedAt is not null)
+                                {
+                                    <span> · redaguota</span>
+                                }
+                            </MudText>
+                            @if (!string.IsNullOrWhiteSpace(review.Body))
+                            {
+                                <MudText Class="pre-line mt-2">@review.Body</MudText>
+                            }
+                        </div>
+                        <div class="d-flex">
+                            @if (review.Links.Allows("update"))
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" aria-label="Redaguoti atsiliepimą" OnClick="() => EditReviewAsync(review)" />
+                            }
+                            @if (review.Links.Allows("delete"))
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" aria-label="Pašalinti atsiliepimą"
+                                               OnClick="() => DeleteReviewAsync(review)" />
+                            }
+                        </div>
+                    </MudCardContent>
+                </MudCard>
+            }
+        </MudStack>
+
+        <Pager Page="_reviews.Page" PageSize="_pageSize" TotalPages="_reviews.TotalPages" TotalCount="_reviews.TotalCount"
+               Changed="p => { _pageSize = p.PageSize; return LoadReviewsAsync(p.Page); }" />
+    }
+}
+
+@code {
+    [Parameter] public int GenreId { get; set; }
+    [Parameter] public int GameId { get; set; }
+
+    private GenreResponse? _genre;
+    private GameResponse? _game;
+    private PagedResponse<ReviewResponse>? _reviews;
+    private bool _notFound;
+
+    private int? _minScore;
+    private int? _maxScore;
+    private int _pageSize = 6;
+
+    private string GameUrl => $"api/genres/{GenreId}/games/{GameId}";
+
+    private List<BreadcrumbItem> Breadcrumbs =>
+    [
+        new("Žanrai", "zanrai", icon: Icons.Material.Filled.Category),
+        new(_genre?.Name ?? "Žanras", $"zanrai/{GenreId}"),
+        new(_game!.Title, null, disabled: true),
+    ];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _game = null;
+        _reviews = null;
+        _notFound = false;
+        try
+        {
+            // The game URL already checks that the game belongs to this genre (404 otherwise).
+            _game = await Api.GetAsync<GameResponse>(GameUrl);
+            _genre = await Api.GetAsync<GenreResponse>($"api/genres/{GenreId}");
+            await LoadReviewsAsync(1);
+        }
+        catch (ApiException e) when (e.Status == 404)
+        {
+            _notFound = true;
+        }
+        catch (ApiException e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+
+    private Task SetFilter(Action set)
+    {
+        set();
+        return LoadReviewsAsync(1);
+    }
+
+    private async Task LoadReviewsAsync(int page)
+    {
+        try
+        {
+            _reviews = await Api.GetAsync<PagedResponse<ReviewResponse>>(Api.Url(
+                $"{GameUrl}/reviews", ("minScore", _minScore), ("maxScore", _maxScore), ("page", page), ("pageSize", _pageSize)));
+        }
+        catch (ApiException e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+
+    /// <summary>A new or changed review changes the average score, so the game is fetched again too.</summary>
+    private async Task ReloadAsync(int page)
+    {
+        try
+        {
+            _game = await Api.GetAsync<GameResponse>(GameUrl);
+        }
+        catch (ApiException e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+        await LoadReviewsAsync(page);
+    }
+
+    private async Task EditGameAsync()
+    {
+        var parameters = new DialogParameters<GameDialog> { { d => d.GenreId, GenreId }, { d => d.Game, _game } };
+        var dialog = await Dialogs.ShowAsync<GameDialog>(null, parameters);
+        if (await dialog.GetReturnValueAsync<GameResponse>() is { } saved)
+        {
+            _game = saved;
+            Snackbar.Add("Žaidimas atnaujintas.", Severity.Success);
+        }
+    }
+
+    private async Task DeleteGameAsync()
+    {
+        var reviews = _game!.ReviewCount > 0 ? $" Kartu bus pašalinti ir visi jo atsiliepimai ({_game.ReviewCount})." : "";
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "Pašalinti žaidimą?", $"Žaidimas „{_game.Title}“ bus pašalintas visam laikui.{reviews}",
+            yesText: "Pašalinti", cancelText: "Atšaukti");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        try
+        {
+            await Api.DeleteAsync(GameUrl);
+            Snackbar.Add($"Žaidimas „{_game.Title}“ pašalintas.", Severity.Success);
+            Nav.NavigateTo($"zanrai/{GenreId}");
+        }
+        catch (ApiException e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+
+    private async Task CreateReviewAsync()
+    {
+        var parameters = new DialogParameters<ReviewDialog>
+        {
+            { d => d.GenreId, GenreId }, { d => d.GameId, GameId }, { d => d.GameTitle, _game!.Title },
+        };
+        var dialog = await Dialogs.ShowAsync<ReviewDialog>(null, parameters);
+        if (await dialog.GetReturnValueAsync<ReviewResponse>() is not null)
+        {
+            Snackbar.Add("Ačiū! Atsiliepimas paskelbtas.", Severity.Success);
+            await ReloadAsync(1);
+        }
+    }
+
+    private async Task EditReviewAsync(ReviewResponse review)
+    {
+        var parameters = new DialogParameters<ReviewDialog>
+        {
+            { d => d.GenreId, GenreId }, { d => d.GameId, GameId }, { d => d.Review, review },
+        };
+        var dialog = await Dialogs.ShowAsync<ReviewDialog>(null, parameters);
+        if (await dialog.GetReturnValueAsync<ReviewResponse>() is not null)
+        {
+            Snackbar.Add("Atsiliepimas atnaujintas.", Severity.Success);
+            await ReloadAsync(_reviews?.Page ?? 1);
+        }
+    }
+
+    private async Task DeleteReviewAsync(ReviewResponse review)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "Pašalinti atsiliepimą?", $"Atsiliepimas „{review.Title}“ ({review.Score}/10) bus pašalintas visam laikui.",
+            yesText: "Pašalinti", cancelText: "Atšaukti");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        try
+        {
+            await Api.DeleteAsync($"{GameUrl}/reviews/{review.Id}");
+            Snackbar.Add("Atsiliepimas pašalintas.", Severity.Success);
+            await ReloadAsync(1);
+        }
+        catch (ApiException e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+}

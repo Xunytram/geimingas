@@ -1,0 +1,210 @@
+@page "/zanrai/{GenreId:int}"
+@inject Api Api
+@inject AuthService Auth
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+
+<PageTitle>@(_genre?.Name ?? "Žanras") · Geimingas</PageTitle>
+
+@if (_notFound)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">Toks žanras nerastas.</MudAlert>
+    <MudButton Href="zanrai" StartIcon="@Icons.Material.Filled.ArrowBack" Class="mt-4">Visi žanrai</MudButton>
+}
+else if (_genre is null)
+{
+    <div class="skeleton mb-6" style="height:96px"></div>
+    <LoadingCards />
+}
+else
+{
+    <MudBreadcrumbs Items="Breadcrumbs" Class="px-0 pt-0" />
+
+    <div class="page-header fade-in">
+        <div style="max-width:48rem">
+            <MudText Typo="Typo.h4" HtmlTag="h1">@_genre.Name</MudText>
+            <MudText Class="muted">@(_genre.Description ?? "Aprašymo nėra.")</MudText>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            @if (_genre.Links.Allows("update"))
+            {
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit" OnClick="EditGenreAsync">Redaguoti</MudButton>
+            }
+            @if (_genre.Links.Allows("delete"))
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteGenreAsync">Pašalinti</MudButton>
+            }
+            @if (Auth.IsLoggedIn)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="CreateGameAsync">Pridėti žaidimą</MudButton>
+            }
+        </div>
+    </div>
+
+    <MudPaper Class="filters" Elevation="0">
+        <MudGrid Spacing="2">
+            <MudItem xs="12" sm="6" md="3">
+                <MudTextField @bind-Value="_search" Label="Pavadinimas" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true"
+                              DebounceInterval="400" OnDebounceIntervalElapsed="() => LoadGamesAsync(1)" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudTextField @bind-Value="_developer" Label="Kūrėjas" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Business" Clearable="true"
+                              DebounceInterval="400" OnDebounceIntervalElapsed="() => LoadGamesAsync(1)" />
+            </MudItem>
+            <MudItem xs="6" md="2">
+                <MudDatePicker Date="_releasedFrom" DateChanged="d => SetFilter(() => _releasedFrom = d)" Label="Išleista nuo"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="yyyy-MM-dd" Clearable="true" />
+            </MudItem>
+            <MudItem xs="6" md="2">
+                <MudDatePicker Date="_releasedTo" DateChanged="d => SetFilter(() => _releasedTo = d)" Label="Išleista iki"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="yyyy-MM-dd" Clearable="true" />
+            </MudItem>
+            <MudItem xs="12" md="2">
+                <MudText Typo="Typo.caption" Class="muted">Min. įvertinimas: <b>@(_minScore == 0 ? "bet koks" : _minScore.ToString("0.#"))</b></MudText>
+                <MudSlider T="double" Value="_minScore" ValueChanged="v => SetFilter(() => _minScore = v)" Min="0" Max="10" Step="0.5"
+                           Color="Color.Tertiary" aria-label="Mažiausias vidutinis įvertinimas" />
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    @if (_games is null)
+    {
+        <LoadingCards />
+    }
+    else if (_games.Items.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">Pagal pasirinktus filtrus žaidimų nėra.</MudAlert>
+    }
+    else
+    {
+        <MudGrid Spacing="3">
+            @foreach (var game in _games.Items)
+            {
+                <MudItem xs="12" sm="6" md="4">
+                    <GameCard GenreId="GenreId" GameId="game.Id" Title="@game.Title" Subtitle="@Subtitle(game)"
+                              CoverImageUrl="@game.CoverImageUrl" AverageScore="game.AverageScore" ReviewCount="game.ReviewCount" />
+                </MudItem>
+            }
+        </MudGrid>
+
+        <Pager Page="_games.Page" PageSize="_pageSize" TotalPages="_games.TotalPages" TotalCount="_games.TotalCount"
+               Changed="p => { _pageSize = p.PageSize; return LoadGamesAsync(p.Page); }" />
+    }
+}
+
+@code {
+    [Parameter] public int GenreId { get; set; }
+
+    private GenreResponse? _genre;
+    private PagedResponse<GameResponse>? _games;
+    private bool _notFound;
+
+    private string? _search;
+    private string? _developer;
+    private DateTime? _releasedFrom;
+    private DateTime? _releasedTo;
+    private double _minScore;
+    private int _pageSize = 12;
+
+    private List<BreadcrumbItem> Breadcrumbs =>
+    [
+        new("Žanrai", "zanrai", icon: Icons.Material.Filled.Category),
+        new(_genre!.Name, null, disabled: true),
+    ];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _genre = null;
+        _games = null;
+        _notFound = false;
+        try
+        {
+            _genre = await Api.GetAsync<GenreResponse>($"api/genres/{GenreId}");
+            await LoadGamesAsync(1);
+        }
+        catch (ApiException e) when (e.Status == 404)
+        {
+            _notFound = true;
+        }
+        catch (ApiException e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+
+    private static string Subtitle(GameResponse game) =>
+        string.Join(" · ", new[] { game.Developer, game.ReleaseDate?.Year.ToString() }.Where(s => !string.IsNullOrEmpty(s)));
+
+    private Task SetFilter(Action set)
+    {
+        set();
+        return LoadGamesAsync(1);
+    }
+
+    private async Task LoadGamesAsync(int page)
+    {
+        try
+        {
+            _games = await Api.GetAsync<PagedResponse<GameResponse>>(Api.Url(
+                $"api/genres/{GenreId}/games",
+                ("search", _search),
+                ("developer", _developer),
+                ("releasedFrom", _releasedFrom is { } from ? DateOnly.FromDateTime(from) : null),
+                ("releasedTo", _releasedTo is { } to ? DateOnly.FromDateTime(to) : null),
+                ("minScore", _minScore > 0 ? _minScore : null),
+                ("page", page),
+                ("pageSize", _pageSize)));
+        }
+        catch (ApiException e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+
+    private async Task CreateGameAsync()
+    {
+        var parameters = new DialogParameters<GameDialog> { { d => d.GenreId, GenreId }, { d => d.GenreName, _genre!.Name } };
+        var dialog = await Dialogs.ShowAsync<GameDialog>(null, parameters);
+        if (await dialog.GetReturnValueAsync<GameResponse>() is { } created)
+        {
+            Snackbar.Add($"Žaidimas „{created.Title}“ pridėtas.", Severity.Success);
+            Nav.NavigateTo($"zanrai/{GenreId}/zaidimai/{created.Id}");
+        }
+    }
+
+    private async Task EditGenreAsync()
+    {
+        var dialog = await Dialogs.ShowAsync<GenreDialog>(null, new DialogParameters<GenreDialog> { { d => d.Genre, _genre } });
+        if (await dialog.GetReturnValueAsync<GenreResponse>() is { } saved)
+        {
+            _genre = saved;
+            Snackbar.Add("Žanras atnaujintas.", Severity.Success);
+        }
+    }
+
+    private async Task DeleteGenreAsync()
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "Pašalinti žanrą?",
+            $"Žanras „{_genre!.Name}“ bus pašalintas visam laikui. Žanro, kuriame dar yra žaidimų, pašalinti negalima.",
+            yesText: "Pašalinti", cancelText: "Atšaukti");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        try
+        {
+            await Api.DeleteAsync($"api/genres/{GenreId}");
+            Snackbar.Add($"Žanras „{_genre.Name}“ pašalintas.", Severity.Success);
+            Nav.NavigateTo("zanrai");
+        }
+        catch (ApiException e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+}

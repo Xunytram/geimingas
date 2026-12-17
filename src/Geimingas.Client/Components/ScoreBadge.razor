@@ -1,0 +1,14 @@
+@* Score out of 10 in an amber square; grey dash when there are no reviews yet. *@
+
+@if (Score is { } score)
+{
+    <span class="score-badge" title="Vidutinis įvertinimas iš 10">@score.ToString("0.#")</span>
+}
+else
+{
+    <span class="score-badge empty" title="Dar neįvertinta">–</span>
+}
+
+@code {
+    [Parameter] public double? Score { get; set; }
+}

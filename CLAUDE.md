@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Geimingas** is a game review site built for a university web services course ("saitynai"). It has three resources in a strict hierarchy: **Genre → Game → Review**. `README.md` is the graded documentation and is written in **Lithuanian**. It covers the problem, functional requirements, endpoint table, roles, tech stack and architecture diagram. All UI text is Lithuanian too. Code identifiers are English.
 
-**Status:** done: scaffold, **auth** (`Features/Auth`) and all **15 resource endpoints** (`Features/Genres`, `Features/Games`, `Features/Reviews`; each folder has endpoints + validator, plus a matching test class). Also done: `GET /api/dashboard` (`Features/Dashboard`), demo seed data (`Data/Seed`), OpenAPI bearer scheme + examples (`Common/OpenApi`), and the Postman collection. **Lab 1 is complete.** Not done yet: UI pages (Lab 3), Azure deployment, report. The API rules below are the agreed design.
+**Status:** done: scaffold, **auth** (`Features/Auth`) and all **15 resource endpoints** (`Features/Genres`, `Features/Games`, `Features/Reviews`; each folder has endpoints + validator, plus a matching test class). Also done: `GET /api/dashboard` (`Features/Dashboard`), demo seed data (`Data/Seed`), OpenAPI bearer scheme + examples (`Common/OpenApi`), and the Postman collection. **Labs 1 and 2 are complete.** Lab 3 UI is done (pages, dialogs, theme, wireframes in `docs/wireframes.drawio`). Not done yet: Azure deployment, report. The API rules below are the agreed design.
 
 Tests are written first (red → green). Each feature has an integration test class in `tests/Geimingas.Api.Tests/Features/`. Use `factory.CreateClientAsAsync(UserRole.X)` for an authenticated client and the `TestData` helpers for direct DB setup.
 
@@ -74,6 +74,23 @@ When testing with curl from Git Bash on Windows, Lithuanian characters in `-d '.
 ## Frontend rubric (Lab 3)
 
 CRUD for all 3 resources plus register/login/token refresh in the UI. At least 4 input kinds (text field, textarea, genre dropdown, release date picker, score rating/slider). Responsive game cover images. Icons in menu items. **Modal dialogs (`MudDialog`) for create/edit/delete.** Header and footer. CSS animations (hover and loading). A consistent palette (custom `MudTheme`). A **self-hosted non-standard font** (`@font-face` in `wwwroot/css/app.css`; it must support Lithuanian characters). At least one **hand-written CSS `@media` breakpoint** the student can change, a hamburger menu on mobile, and feedback through `ISnackbar` (never `alert`). The student must be able to point to where each of these lives in the code.
+
+Where they live (all under `src/Geimingas.Client/`):
+
+| Requirement | Location |
+|---|---|
+| Palette + fonts | `AppTheme.cs` (MudTheme), CSS variables at the top of `wwwroot/css/app.css` |
+| Self-hosted font | `@font-face` in `wwwroot/css/app.css`, files in `wwwroot/fonts` (Exo 2, latin + latin-ext) |
+| Breakpoint 768px + hamburger | `@media (max-width: 768px)` in `app.css` (`.desktop-only` / `.mobile-only`), drawer in `Layout/MainLayout.razor` |
+| Header / footer | `Layout/MainLayout.razor`, styles in `app.css` sections 3 and 5 |
+| Animations | `app.css` section 6 (`fade-up`, `shimmer`) + hover transitions on `.hover-card`, `.cover img` |
+| Responsive images | `.cover img` in `app.css`, `Components/GameCard.razor` |
+| Modals | `Dialogs/*Dialog.razor` (create/edit), `ShowMessageBoxAsync` (delete confirm) |
+| Inputs | text, textarea, password, date picker, rating, slider, numeric spinner, select (page size) |
+| Auth in the UI | `Services/AuthService.cs` (token in memory, single-flight refresh), `Services/AuthHeaderHandler.cs` (Bearer + refresh on 401) |
+| Feedback | `ISnackbar` everywhere; 422 field errors shown under the fields via `ApiException.ErrorFor` |
+
+MudBlazor is v9: `MudText` uses `HtmlTag` (not `Component`) and text fields use `Sizing="InputSizing.Auto"` (not `AutoGrow`).
 
 ## Remaining deliverables
 
