@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Geimingas** is a game review site built for a university web services course ("saitynai"). It has three resources in a strict hierarchy: **Genre → Game → Review**. `README.md` is the graded documentation and is written in **Lithuanian**. It covers the problem, functional requirements, endpoint table, roles, tech stack and architecture diagram. All UI text is Lithuanian too. Code identifiers are English.
 
-**Status:** done: scaffold, **auth** (`Features/Auth`) and all **15 resource endpoints** (`Features/Genres`, `Features/Games`, `Features/Reviews`; each folder has endpoints + validator, plus a matching test class). Also done: `GET /api/dashboard` (`Features/Dashboard`), demo seed data (`Data/Seed`), OpenAPI bearer scheme + examples (`Common/OpenApi`), and the Postman collection. **Labs 1 and 2 are complete.** Lab 3 UI is done (pages, dialogs, theme, wireframes in `docs/wireframes.drawio`). Not done yet: Azure deployment, report. The API rules below are the agreed design.
+**Status:** done: scaffold, **auth** (`Features/Auth`) and all **15 resource endpoints** (`Features/Genres`, `Features/Games`, `Features/Reviews`; each folder has endpoints + validator, plus a matching test class). Also done: `GET /api/dashboard` (`Features/Dashboard`), demo seed data (`Data/Seed`), OpenAPI bearer scheme + examples (`Common/OpenApi`), and the Postman collection. **Labs 1 and 2 are complete.** Lab 3 UI is done (pages, dialogs, theme, wireframes in `docs/wireframes.drawio`). Deployed to Azure App Service via GitHub Actions (`.github/workflows/master_geimingas.yml`, builds, tests, deploys on push to master). The report is `README.md`. The API rules below are the agreed design.
 
 Tests are written first (red → green). Each feature has an integration test class in `tests/Geimingas.Api.Tests/Features/`. Use `factory.CreateClientAsAsync(UserRole.X)` for an authenticated client and the `TestData` helpers for direct DB setup.
 
@@ -25,7 +25,7 @@ dotnet test --filter "FullyQualifiedName~SmokeTests.Health_endpoint_returns_200"
 dotnet ef migrations add <Name> -p src/Geimingas.Api -o Data/Migrations   # dotnet-ef is a local tool (dotnet-tools.json)
 
 npx newman run postman/Geimingas.postman_collection.json      # defense demo: all endpoints + error cases, ~5 s, against a running app
-curl -s localhost:5080/openapi/v1.json -o docs/openapi.json    # re-export the committed spec after API changes
+curl -s localhost:5080/openapi/v1.yaml -o docs/api-spec.yaml   # re-export the committed spec after API changes
 ```
 
 - **OpenAPI:** each endpoint declares its error responses explicitly. `RequireLogin(policy)` adds 401, `WithValidation<T>()` adds 400 and 422, and 403/409 use `.ProducesProblem(...)`. The token requirement comes from a transformer in `Common/OpenApi/OpenApiConfiguration.cs`, and example values live in `OpenApiExamples.cs`. `OpenApiDocumentTests` guards all of this.
@@ -96,4 +96,4 @@ MudBlazor is v9: `MudText` uses `HtmlTag` (not `Component`) and text fields use 
 
 Endpoints and auth (Labs 1–2), Blazor pages (Lab 3), Postman collection with tests covering every endpoint, seed data, and Azure deployment (App Service + Azure Database for PostgreSQL via GitHub Actions).
 
-Report (graded separately, "no AI slop"; the student writes the prose): it follows the structure of the example report (1. Sprendžiamo uždavinio aprašymas → 1.1 Sistemos paskirtis, 1.2 Funkciniai reikalavimai; 2. Sistemos architektūra ...). It also needs a **real UML deployment diagram** (draw.io or StarUML, not PlantUML or Mermaid; done: `docs/diegimo-diagrama.drawio` + `.png`, shown in the README), 3 or more UI wireframes (Figma), UI screenshots, the OpenAPI spec with examples, and numbered conclusions.
+Report = **`README.md`** (graded separately, "no AI slop"; the student writes the prose; it lives in the Git repo per the assignment, `docs/ataskaita.docx` is an old local draft). Required structure: 1. Sprendžiamo uždavinio aprašymas (1.1 Sistemos paskirtis, 1.2 Funkciniai reikalavimai); 2. Sistemos architektūra (UML deployment diagram `docs/diegimo-diagrama.png`); 3. Naudotojo sąsajos projektas (each wireframe `docs/*.drawio.png` next to its screenshot `docs/ui/*`); 4. API specifikacija (separate `docs/api-spec.yaml`, plus response codes and a request/response example for **every** method in README 4.5); 5. Išvados (numbered). README 4.5 was generated from real calls against a seeded local app (scratchpad script, not committed); after API changes, update those examples by hand.

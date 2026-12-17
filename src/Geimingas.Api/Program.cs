@@ -101,6 +101,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapOpenApi();
+app.MapOpenApi("/openapi/{documentName}.yaml"); // same document as YAML (docs/api-spec.yaml)
 app.MapScalarApiReference();
 app.MapHealthChecks("/health");
 
